@@ -1,0 +1,109 @@
+package io.github.kallly.coffeeanalyzer.data
+
+import io.github.kallly.coffeeanalyzer.core.Bean
+import io.github.kallly.coffeeanalyzer.core.Brew
+import io.github.kallly.coffeeanalyzer.core.BrewForm
+import io.github.kallly.coffeeanalyzer.core.Entry
+import io.github.kallly.coffeeanalyzer.core.Grinder
+import io.github.kallly.coffeeanalyzer.core.Machine
+import io.github.kallly.coffeeanalyzer.core.Origin
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import java.util.UUID
+
+class Repository(
+    private val dao: CoffeeDao,
+    private val form: BrewForm,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    val machines: Flow<List<Machine>> = docs(MACHINE, Machine.serializer()).map { l -> l.sortedBy { it.name.lowercase() } }
+    val grinders: Flow<List<Grinder>> = docs(GRINDER, Grinder.serializer()).map { l -> l.sortedBy { it.name.lowercase() } }
+    val beans: Flow<List<Bean>> = docs(BEAN, Bean.serializer()).map { l -> l.sortedByDescending { it.createdAt } }
+    val brews: Flow<List<Brew>> = dao.brews().map { l -> l.map(BrewWithValues::toBrew) }
+
+    private fun <T> docs(kind: String, s: KSerializer<T>): Flow<List<T>> =
+        dao.docs(kind).map { rows -> rows.map { json.decodeFromString(s, it.json) } }
+
+    suspend fun save(machine: Machine) = put(MACHINE, machine.id, Machine.serializer(), machine)
+    suspend fun save(grinder: Grinder) = put(GRINDER, grinder.id, Grinder.serializer(), grinder)
+    suspend fun save(bean: Bean) {
+        val t = now()
+        put(BEAN, bean.id, Bean.serializer(), bean.copy(createdAt = if (bean.createdAt == 0L) t else bean.createdAt, updatedAt = t))
+    }
+
+    private suspend fun <T> put(kind: String, id: String, s: KSerializer<T>, value: T) =
+        dao.saveDoc(DocRow(kind, id, json.encodeToString(s, value), now()))
+
+    suspend fun brew(id: String): Brew? = dao.brew(id)?.toBrew()
+
+    /** Crée un brouillon pré-rempli depuis le dernier café de cette machine (à défaut, du même type). */
+    suspend fun startBrew(machine: Machine): Brew {
+        val previous = dao.previous(machine.id, machine.typeId)?.toBrew()
+        val bean = previous?.beanId?.let { id -> beans.first().firstOrNull { it.id == id && !it.archived } }
+        val activeGrinders = grinders.first().filterNot { it.archived }
+        val grinder = activeGrinders.firstOrNull { it.id == machine.grinderId }
+            ?: activeGrinders.firstOrNull { it.id == previous?.grinderId }
+            ?: activeGrinders.firstOrNull()
+        val carried = form.carry(machine, previous)
+            // Un chiffre de mouture n'a de sens que sur le même moulin.
+            .let { if (previous?.grinderId == grinder?.id) it else it - "grind" }
+        val brew = Brew(
+            id = newId(),
+            machineId = machine.id,
+            typeId = machine.typeId,
+            beanId = bean?.id,
+            beanOrigin = Origin.CARRIED,
+            grinderId = grinder?.id,
+            values = carried,
+            startedAt = now(),
+            carriedFrom = previous?.id,
+        )
+        save(brew)
+        return brew
+    }
+
+    suspend fun save(brew: Brew) {
+        val b = brew.copy(updatedAt = now())
+        dao.saveBrew(b.toRow(), b.values.map { (c, e) -> ValueRow(b.id, c, e.value, e.origin.name) })
+    }
+
+    suspend fun finish(brew: Brew) = save(brew.copy(finishedAt = brew.finishedAt ?: now()))
+
+    suspend fun deleteBrew(id: String) = dao.deleteBrew(id, now())
+
+    companion object {
+        private const val MACHINE = "machine"
+        private const val GRINDER = "grinder"
+        private const val BEAN = "bean"
+        fun newId(): String = UUID.randomUUID().toString()
+    }
+}
+
+private fun BrewWithValues.toBrew() = Brew(
+    id = brew.id,
+    machineId = brew.machineId,
+    typeId = brew.typeId,
+    beanId = brew.beanId,
+    beanOrigin = Origin.valueOf(brew.beanOrigin),
+    grinderId = brew.grinderId,
+    values = values.associate { it.criterion to Entry(it.value, Origin.valueOf(it.origin)) },
+    note = brew.note,
+    photos = brew.photos.lines().filter(String::isNotEmpty),
+    startedAt = brew.startedAt,
+    finishedAt = brew.finishedAt,
+    updatedAt = brew.updatedAt,
+    step = brew.step,
+    carriedFrom = brew.carriedFrom,
+    baseBrewId = brew.baseBrewId,
+    variedCriteria = brew.variedCriteria.split(',').filter(String::isNotEmpty),
+)
+
+private fun Brew.toRow() = BrewRow(
+    id, machineId, typeId, beanId, beanOrigin.name, grinderId, note, photos.joinToString("\n"),
+    startedAt, finishedAt, updatedAt, step, carriedFrom, baseBrewId, variedCriteria.joinToString(","),
+)

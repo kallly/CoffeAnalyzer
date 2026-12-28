@@ -1,0 +1,33 @@
+{
+  "radar": ["acidity", "aroma", "sweetness", "finish", "body", "bitterness"],
+  "aromas": [
+    {"id": "fruity", "label": "Fruité", "details": [{"id": "citrus", "label": "Agrumes"}, {"id": "berry", "label": "Fruits rouges"}, {"id": "stone", "label": "Fruits à noyau"}, {"id": "tropical", "label": "Tropicaux"}, {"id": "dried", "label": "Fruits secs"}]},
+    {"id": "floral", "label": "Floral", "details": [{"id": "jasmine", "label": "Jasmin"}, {"id": "rose", "label": "Rose"}, {"id": "tea", "label": "Thé"}]},
+    {"id": "chocolate", "label": "Chocolat", "details": [{"id": "dark", "label": "Noir"}, {"id": "milk", "label": "Au lait"}, {"id": "cocoa", "label": "Cacao"}]},
+    {"id": "nutty", "label": "Noix", "details": [{"id": "hazelnut", "label": "Noisette"}, {"id": "almond", "label": "Amande"}, {"id": "peanut", "label": "Cacahuète"}]},
+    {"id": "sweet", "label": "Sucré", "details": [{"id": "caramel", "label": "Caramel"}, {"id": "honey", "label": "Miel"}, {"id": "vanilla", "label": "Vanille"}, {"id": "molasses", "label": "Mélasse"}]},
+    {"id": "spicy", "label": "Épicé", "details": [{"id": "cinnamon", "label": "Cannelle"}, {"id": "clove", "label": "Girofle"}, {"id": "pepper", "label": "Poivre"}]},
+    {"id": "roasted", "label": "Grillé", "details": [{"id": "toast", "label": "Pain grillé"}, {"id": "cereal", "label": "Céréales"}, {"id": "tobacco", "label": "Tabac"}, {"id": "smoky", "label": "Fumé"}]},
+    {"id": "vegetal", "label": "Végétal", "details": [{"id": "herbs", "label": "Herbes"}, {"id": "raw", "label": "Cru, vert"}, {"id": "legume", "label": "Légume"}]},
+    {"id": "woody", "label": "Boisé, terreux", "details": [{"id": "wood", "label": "Bois"}, {"id": "earth", "label": "Terre"}, {"id": "mushroom", "label": "Sous-bois"}]},
+    {"id": "fermented", "label": "Fermenté", "details": [{"id": "winey", "label": "Vineux"}, {"id": "alcohol", "label": "Alcool"}, {"id": "yogurt", "label": "Lactique"}]}
+  ],
+  "defects": [
+    {"id": "burnt", "label": "Brûlé", "help": "Cendre, charbon."},
+    {"id": "harsh", "label": "Âcre", "help": "Amertume agressive, qui pique la gorge."},
+    {"id": "astringent", "label": "Astringent", "help": "Assèche la bouche, comme un thé trop infusé."},
+    {"id": "sour", "label": "Aigre", "help": "Acidité désagréable, vinaigre."},
+    {"id": "watery", "label": "Aqueux", "help": "Dilué, sans matière."},
+    {"id": "salty", "label": "Salé", "help": "Souvent signe de sous-extraction."},
+    {"id": "stale", "label": "Rassis", "help": "Carton, vieux café."},
+    {"id": "metallic", "label": "Métallique", "help": "Goût de métal."},
+    {"id": "musty", "label": "Moisi", "help": "Cave, humidité."}
+  ],
+  "profiles": [
+    {"id": "balanced", "label": "Équilibré", "target": {"acidity": 2.5, "aroma": 3.5, "sweetness": 3, "finish": 3, "body": 3, "bitterness": 2}},
+    {"id": "bright", "label": "Vif et fruité", "target": {"acidity": 4, "aroma": 4, "sweetness": 3, "finish": 3, "body": 2, "bitterness": 1}, "aromas": ["fruity", "floral"]},
+    {"id": "gourmand", "label": "Gourmand", "target": {"acidity": 1.5, "aroma": 3.5, "sweetness": 4, "finish": 3.5, "body": 3.5, "bitterness": 2}, "aromas": ["chocolate", "nutty", "sweet"]},
+    {"id": "strong", "label": "Corsé", "target": {"acidity": 1, "aroma": 4, "sweetness": 2, "finish": 4, "body": 4.5, "bitterness": 3.5}},
+    {"id": "gentle", "label": "Doux", "target": {"acidity": 1.5, "aroma": 2.5, "sweetness": 4, "finish": 2.5, "body": 2.5, "bitterness": 1}}
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "moka",
+  "label": "Italienne",
+  "illustration": "moka",
+  "ratioWater": "water",
+  "options": [
+    {"id": "size", "label": "Taille de la cafetière", "unit": "tasses", "min": 1, "max": 18, "start": 3}
+  ],
+  "capabilities": [
+    {"id": "tempwater", "label": "Eau de départ", "options": [{"id": "rough", "label": "Froide, tiède ou chaude", "enables": []}, {"id": "exact", "label": "Je mesure la température", "enables": ["water_temp"]}]}
+  ],
+  "prep": [
+    {"c": "grind", "safe": [0.18, 0.5], "delta": 1, "start": 0.32},
+    {"c": "dose", "safe": [10, 40], "delta": 1, "start": 16},
+    {"c": "water", "safe": [60, 600], "delta": 10, "start": 150},
+    {"c": "cups"},
+    {"c": "heat", "safe": [0.3, 0.75], "delta": 1, "start": 0.5},
+    {"c": "water_start", "delta": 1},
+    {"c": "water_temp", "safe": [20, 95], "delta": 10, "cap": true, "start": 70},
+    {"c": "moka_fill", "delta": 1, "avoid": ["dome"]},
+    {"c": "tamp", "delta": 1, "options": ["none", "light"], "more": true},
+    {"c": "heat_change", "delta": 1, "more": true},
+    {"c": "moka_stop", "delta": 1},
+    {"c": "lid", "delta": 1, "more": true},
+    {"c": "paper_filter", "delta": 1, "more": true},
+    {"c": "moka_cool", "delta": 1, "more": true},
+    {"c": "preheat", "delta": 1, "options": ["none", "cup"], "more": true},
+    {"c": "water_type", "more": true},
+    {"c": "served_with", "more": true}
+  ],
+  "during": [
+    {"c": "time_total", "start": 300},
+    {"c": "time_first", "start": 200, "label": "Première sortie"},
+    {"c": "yield", "start": 120},
+    {"c": "flow_moka"}
+  ],
+  "cup": [
+    {"c": "oil"},
+    {"c": "foam_moka"},
+    {"c": "sediment"}
+  ]
+}

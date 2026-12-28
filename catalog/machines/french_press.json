@@ -1,0 +1,37 @@
+{
+  "id": "french_press",
+  "label": "Française",
+  "illustration": "french_press",
+  "ratioWater": "water",
+  "capabilities": [
+    {"id": "temperature", "label": "Température de l'eau", "options": [{"id": "measured", "label": "Je la mesure ou la règle", "enables": ["water_temp"]}, {"id": "none", "label": "Je ne la connais pas", "enables": []}]}
+  ],
+  "prep": [
+    {"c": "grind", "safe": [0.5, 0.95], "delta": 1, "start": 0.78},
+    {"c": "dose", "safe": [12, 80], "delta": 2, "start": 30},
+    {"c": "water", "safe": [200, 1200], "delta": 25, "start": 500},
+    {"c": "water_temp", "safe": [88, 97], "delta": 2, "cap": true, "start": 94},
+    {"c": "steep_time", "safe": [180, 540], "delta": 30, "start": 240},
+    {"c": "cups"},
+    {"c": "bloom", "delta": 1},
+    {"c": "bloom_water", "safe": [40, 150], "delta": 15},
+    {"c": "bloom_time", "safe": [20, 60], "delta": 10},
+    {"c": "agitation", "delta": 1},
+    {"c": "crust", "delta": 1, "more": true},
+    {"c": "plunge", "delta": 1},
+    {"c": "rest_time", "safe": [0, 300], "delta": 60, "more": true},
+    {"c": "preheat", "delta": 1, "more": true},
+    {"c": "water_type", "more": true},
+    {"c": "served_with", "more": true}
+  ],
+  "during": [
+    {"c": "time_total", "start": 270},
+    {"c": "yield", "start": 430},
+    {"c": "plunge_resistance"}
+  ],
+  "cup": [
+    {"c": "oil"},
+    {"c": "sediment"},
+    {"c": "clarity"}
+  ]
+}

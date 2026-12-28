@@ -1,0 +1,48 @@
+{
+  "id": "espresso",
+  "label": "Expresso",
+  "illustration": "espresso",
+  "ratioWater": "yield",
+  "capabilities": [
+    {"id": "temperature", "label": "Température", "options": [{"id": "none", "label": "Ni réglable, ni affichée", "enables": []}, {"id": "read", "label": "Affichée seulement", "enables": ["temp_read"]}, {"id": "set", "label": "Réglable", "enables": ["temp_set"]}, {"id": "both", "label": "Réglable et affichée", "enables": ["temp_set", "temp_read"]}]},
+    {"id": "pressure", "label": "Pression", "options": [{"id": "none", "label": "Ni réglable, ni affichée", "enables": []}, {"id": "read", "label": "Manomètre", "enables": ["pressure_read"]}, {"id": "set", "label": "Réglable", "enables": ["pressure_set", "pressure_read"]}]},
+    {"id": "preinfusion", "label": "Préinfusion", "options": [{"id": "none", "label": "Impossible", "enables": []}, {"id": "manual", "label": "À la main, avec l'eau on/off", "enables": ["preinf_on", "preinf_pause"]}, {"id": "auto", "label": "Programmable", "enables": ["preinf_on", "preinf_pause"]}]},
+    {"id": "stop", "label": "Arrêt", "options": [{"id": "manual", "label": "À la main", "enables": []}, {"id": "programmed", "label": "Volume programmé", "enables": ["yield_target"]}]},
+    {"id": "grinding", "label": "Porte-filtre", "options": [{"id": "portafilter", "label": "Je le remplis et je tasse", "enables": ["dose", "distribution", "tamp", "basket", "preheat_portafilter"]}, {"id": "automatic", "label": "Machine automatique à grains", "enables": ["strength"]}]},
+    {"id": "pressurized", "label": "Panier pressurisé", "options": [{"id": "never", "label": "Jamais", "enables": []}, {"id": "sometimes", "label": "Parfois ou toujours", "enables": ["basket_pressurized"]}]}
+  ],
+  "prep": [
+    {"c": "grind", "safe": [0, 0.35], "delta": 1, "start": 0.2},
+    {"c": "dose", "safe": [14, 20], "delta": 0.5, "start": 18, "cap": true, "safeBy": {"basket": {"single": [7, 10], "double": [14, 20], "triple": [18, 24]}}},
+    {"c": "cups"},
+    {"c": "basket", "cap": true},
+    {"c": "temp_set", "safe": [88, 96], "delta": 1, "cap": true},
+    {"c": "pressure_set", "safe": [6, 10], "delta": 1, "cap": true},
+    {"c": "yield_target", "safe": [20, 60], "delta": 5, "cap": true},
+    {"c": "strength", "safe": [1, 5], "delta": 1, "cap": true},
+    {"c": "preinf_on", "safe": [0, 8], "delta": 2, "cap": true},
+    {"c": "preinf_pause", "safe": [0, 12], "delta": 3, "cap": true},
+    {"c": "distribution", "delta": 1, "cap": true, "more": true},
+    {"c": "tamp", "delta": 1, "cap": true, "avoid": ["none"]},
+    {"c": "preheat", "delta": 1, "options": ["none", "cup"], "more": true},
+    {"c": "preheat_portafilter", "delta": 1, "cap": true, "more": true},
+    {"c": "flush", "delta": 1, "more": true},
+    {"c": "basket_pressurized", "cap": true, "more": true},
+    {"c": "water_type", "more": true},
+    {"c": "served_with", "more": true}
+  ],
+  "during": [
+    {"c": "time_total", "start": 28},
+    {"c": "yield", "start": 36},
+    {"c": "temp_read", "cap": true},
+    {"c": "pressure_read", "cap": true},
+    {"c": "time_first", "start": 7},
+    {"c": "flow_espresso"}
+  ],
+  "cup": [
+    {"c": "crema_amount"},
+    {"c": "crema_color"},
+    {"c": "crema_hold"},
+    {"c": "oil"}
+  ]
+}

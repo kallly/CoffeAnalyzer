@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "machines": ["espresso", "moka", "french_press", "chemex"],
+  "stages": {"prep": "Préparation", "during": "Pendant", "cup": "En tasse"},
+  "grindTerms": ["Extra-fine", "Fine", "Moyenne-fine", "Moyenne", "Moyenne-grossière", "Grossière", "Extra-grossière"]
+}

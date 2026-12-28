@@ -1,0 +1,13 @@
+.gradle/
+build/
+.kotlin/
+local.properties
+*.jks
+*.keystore
+*.keystore.b64
+.env
+__pycache__/
+.venv/
+*.sqlite*
+.idea/
+docs/captures/

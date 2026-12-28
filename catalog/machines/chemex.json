@@ -1,0 +1,37 @@
+{
+  "id": "chemex",
+  "label": "Chemex",
+  "illustration": "chemex",
+  "ratioWater": "water",
+  "capabilities": [
+    {"id": "temperature", "label": "Température de l'eau", "options": [{"id": "measured", "label": "Je la mesure ou la règle", "enables": ["water_temp"]}, {"id": "none", "label": "Je ne la connais pas", "enables": []}]}
+  ],
+  "prep": [
+    {"c": "grind", "safe": [0.42, 0.8], "delta": 1, "start": 0.62},
+    {"c": "dose", "safe": [15, 60], "delta": 2, "start": 30},
+    {"c": "water", "safe": [250, 1000], "delta": 25, "start": 500},
+    {"c": "water_temp", "safe": [88, 97], "delta": 2, "cap": true, "start": 94},
+    {"c": "cups"},
+    {"c": "pours", "safe": [1, 6], "delta": 1},
+    {"c": "bloom", "delta": 1},
+    {"c": "bloom_water", "safe": [30, 150], "delta": 15},
+    {"c": "bloom_time", "safe": [20, 60], "delta": 10},
+    {"c": "pour_style", "delta": 1},
+    {"c": "agitation", "delta": 1, "more": true},
+    {"c": "filter_type", "more": true},
+    {"c": "filter_rinsed", "delta": 1, "more": true},
+    {"c": "preheat", "delta": 1, "more": true},
+    {"c": "water_type", "more": true},
+    {"c": "served_with", "more": true}
+  ],
+  "during": [
+    {"c": "time_total", "start": 240},
+    {"c": "yield", "start": 440},
+    {"c": "flow_filter"},
+    {"c": "bed"}
+  ],
+  "cup": [
+    {"c": "oil"},
+    {"c": "clarity"}
+  ]
+}

@@ -1,0 +1,5 @@
+<!-- Un radar à six branches, traversé par le sillon d'un grain de café. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#E09A5F" android:strokeColor="#E09A5F" android:strokeWidth="5" android:strokeLineJoin="round" android:pathData="M54,31 L74,42.5 L71,64 L54,77 L35,65 L37,44 Z" />
+    <path android:strokeColor="#2E1D14" android:strokeWidth="4.5" android:strokeLineCap="round" android:pathData="M56,36 C46,46 64,58 52,72" />
+</vector>

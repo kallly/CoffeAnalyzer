@@ -1,0 +1,78 @@
+package io.github.kallly.coffeeanalyzer
+
+import android.content.Context
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import io.github.kallly.coffeeanalyzer.core.Origin
+import io.github.kallly.coffeeanalyzer.data.CoffeeDatabase
+import io.github.kallly.coffeeanalyzer.ui.AppNav
+import io.github.kallly.coffeeanalyzer.ui.theme.CoffeeTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Parcours complet dans la vraie navigation, comme une personne qui découvre l'appli. */
+@RunWith(RobolectricTestRunner::class)
+class JourneyTest {
+    @get:Rule val rule = createComposeRule()
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val container = AppContainer(context, Room.inMemoryDatabaseBuilder(context, CoffeeDatabase::class.java).allowMainThreadQueries().build())
+
+    private fun waitText(t: String) = rule.waitUntil(5000) { rule.onAllNodesWithText(t).fetchSemanticsNodes().isNotEmpty() }
+    private fun tap(t: String) { waitText(t); rule.onAllNodesWithText(t).onFirst().performClick() }
+    private fun waitDesc(d: String) = rule.waitUntil(5000) { rule.onAllNodes(hasContentDescription(d)).fetchSemanticsNodes().isNotEmpty() }
+    private fun tapDesc(d: String) { waitDesc(d); rule.onNodeWithContentDescription(d).performScrollTo().performClick() }
+
+    @Test fun `du premier lancement au deuxieme cafe`() {
+        rule.setContent {
+            val s by container.settings.flow.collectAsState(null)
+            s?.let { CoffeeTheme(it.theme) { AppNav(container, it) } }
+        }
+        tap("Italienne"); tap("Continuer"); tap("Continuer"); tap("Commencer")
+        waitText("Pas encore de café"); tap("Italienne")
+
+        waitText("Choisir un paquet"); tap("Choisir un paquet")
+        waitText("Nom du café"); rule.onNodeWithText("Nom du café").performTextInput("Brésil")
+        tap("Ajouter et choisir")
+        waitText("Brésil")
+        tapDesc("Augmenter : Dose de café"); waitDesc("Dose de café, 16 g")
+        tapDesc("Augmenter : Dose de café"); waitDesc("Dose de café, 16,5 g")
+        tapDesc("Puissance 5 sur 9")
+
+        // Quitter puis reprendre.
+        rule.onNodeWithContentDescription("Retour").performClick()
+        tap("Reprendre"); waitDesc("Dose de café, 16,5 g")
+
+        tap("Continuer"); tapDesc("Augmenter : Durée totale"); waitDesc("Durée totale, 5 min")
+        tap("Continuer"); tapDesc("Amertume, 3 sur 5")
+        tap("Terminer"); tap("Ajouter à l'historique")
+        waitText("Derniers cafés")
+        rule.onNodeWithText("1 café noté").assertIsDisplayed()
+
+        tap("Italienne"); waitDesc("Dose de café, 16,5 g")
+        val (second, first) = runBlocking { container.repository.brews.first() }.sortedBy { it.isDraft }.let { it[1] to it[0] }
+        assertEquals("300", first.text("time_total")); assertEquals("3", first.text("bitterness"))
+        assertEquals(setOf("dose", "heat"), second.values.keys)
+        assertEquals(Origin.CARRIED, second.values.getValue("dose").origin)
+        assertNull(second.text("time_total"))
+        assertEquals(first.beanId, second.beanId)
+    }
+}

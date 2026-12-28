@@ -1,0 +1,24 @@
+{
+  "sections": [
+    {"id": "main", "label": "L'essentiel"},
+    {"id": "origin", "label": "Origine"},
+    {"id": "details", "label": "Autres détails"}
+  ],
+  "fields": [
+    {"id": "roast", "label": "Torréfaction", "role": "setting", "type": "choice", "section": "main", "options": [{"id": "light", "label": "Claire"}, {"id": "medium_light", "label": "Moyenne-claire"}, {"id": "medium", "label": "Moyenne"}, {"id": "medium_dark", "label": "Moyenne-foncée"}, {"id": "dark", "label": "Foncée"}], "ordinal": true},
+    {"id": "roast_date", "label": "Date de torréfaction", "role": "setting", "type": "date", "section": "main"},
+    {"id": "open_date", "label": "Date d'ouverture", "role": "setting", "type": "date", "section": "main"},
+    {"id": "country", "label": "Pays", "role": "setting", "type": "text", "section": "origin"},
+    {"id": "region", "label": "Région, ferme", "role": "setting", "type": "text", "section": "origin"},
+    {"id": "blend", "label": "Composition", "role": "setting", "type": "choice", "section": "origin", "options": [{"id": "single", "label": "Pure origine"}, {"id": "blend", "label": "Assemblage"}]},
+    {"id": "species", "label": "Espèce", "role": "setting", "type": "choice", "section": "origin", "options": [{"id": "arabica", "label": "Arabica"}, {"id": "robusta", "label": "Robusta"}, {"id": "mix", "label": "Mélange"}]},
+    {"id": "variety", "label": "Variété", "role": "setting", "type": "text", "section": "origin"},
+    {"id": "process", "label": "Procédé", "role": "setting", "type": "choice", "section": "origin", "options": [{"id": "washed", "label": "Lavé"}, {"id": "natural", "label": "Nature"}, {"id": "honey", "label": "Honey"}, {"id": "special", "label": "Fermentation spéciale"}]},
+    {"id": "altitude", "label": "Altitude", "role": "setting", "type": "number", "section": "origin", "unit": "m", "step": 100, "min": 0, "max": 3000, "start": 1500},
+    {"id": "announced", "label": "Arômes annoncés", "role": "setting", "type": "aromas", "section": "origin", "wide": true},
+    {"id": "decaf", "label": "Décaféiné", "role": "setting", "type": "bool", "section": "details"},
+    {"id": "weight", "label": "Poids du paquet", "role": "setting", "type": "number", "section": "details", "unit": "g", "step": 50, "min": 50, "max": 5000, "start": 250},
+    {"id": "price", "label": "Prix", "role": "setting", "type": "number", "section": "details", "unit": "€", "step": 0.5, "min": 0, "max": 500, "start": 10},
+    {"id": "storage", "label": "Conservation", "role": "setting", "type": "choice", "section": "details", "options": [{"id": "bag", "label": "Paquet d'origine"}, {"id": "airtight", "label": "Boîte hermétique"}, {"id": "vacuum", "label": "Sous vide"}, {"id": "fridge", "label": "Réfrigérateur"}, {"id": "freezer", "label": "Congélateur"}]}
+  ]
+}

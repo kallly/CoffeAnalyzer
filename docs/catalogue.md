@@ -1,0 +1,21 @@
+# Catalogue
+
+`index.json` liste les machines ; chacune a `machines/<id>.json` et `tips/<id>.md`. `criteria.json` : tous les critères. `taste.json` : radar, arômes, défauts, profils. `bean.json` : fiche paquet.
+
+## Critère
+| Clé | Sens |
+|---|---|
+| `role` | `setting` (repris), `observation`, `taste` (jamais repris) |
+| `type` | `number`, `duration` (s), `choice`, `bool`, `scale`, `rating`, `grind`, `heat`, `aromas`, `defects`, `text`, `date` |
+| `tol` / `tolPct` | écart sous lequel deux valeurs sont « identiques » |
+| `ordinal` | options ordonnées, exploitables comme un nombre |
+| `when` | affiché seulement si un autre critère a une de ces valeurs |
+| `timer` | le chronomètre peut y écrire |
+
+## Machine
+- `capabilities` : questions sur le matériel ; `enables` active des critères marqués `cap: true`. La **première option est le défaut** : choisir la plus répandue.
+- `prep` (réglages), `during` et `cup` (mesures et observations), dans l'ordre d'affichage. Les plus variés en premier ; `more: true` range la case dans « Détails ».
+- `safe` + `delta` : bornes prudentes et taille d'une variation proposée. Sans `delta`, jamais proposé. `avoid` : options à ne jamais proposer. Pour `grind` et `heat`, `safe` va de 0 à 1.
+
+## Conseils
+Markdown réduit : `## titre`, `- point`, `> encadré`, `**gras**`.

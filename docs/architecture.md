@@ -1,0 +1,23 @@
+# Architecture
+
+```
+catalog/*.json,*.md ──► android/core (Catalog, BrewForm, Format, Derived) ──► android/app (Room, Compose)
+                   └──► server/ (à venir)
+```
+
+## Données
+- `doc(kind, id, json)` : cafetières, moulins, paquets. JSON, donc un nouveau champ avec valeur par défaut ne demande pas de migration.
+- `brew` : un café. `finished_at` nul = brouillon.
+- `brew_value(brew_id, criterion, value, origin)` : une ligne par case **remplie**.
+  - `origin` : `ENTERED` (saisi), `CARRIED` (repris sans modification), `EXPERIMENT` (variation proposée).
+- Suppression = `deleted = 1`, gardé pour la synchronisation.
+- Valeurs stockées en texte : nombre avec point décimal, durée en secondes, date ISO, identifiants d'options, arômes `fruity,fruity.citrus`, défauts `burnt:1,sour:2`.
+
+## Mouture
+`grind` contient la valeur brute du moulin (ou l'indice du terme, 0 à 6). `Grinder.position()` la ramène à 0..1 (fin → grossier) en passant par les termes : c'est la seule valeur comparable entre moulins. Le café garde `grinder_id`.
+
+## Saisie
+`BrewViewModel` écrit à chaque changement, dans `AppContainer.scope` pour survivre à la fermeture de l'écran. Les écrans reçoivent un état et un objet d'actions : ils s'affichent donc en test sans base ni ViewModel.
+
+## Chronomètre
+Stocke l'heure de départ, pas un compteur : il reste juste si l'appli est tuée.
