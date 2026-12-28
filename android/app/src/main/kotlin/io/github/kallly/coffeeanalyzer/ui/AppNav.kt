@@ -33,11 +33,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.kallly.coffeeanalyzer.AppContainer
+import io.github.kallly.coffeeanalyzer.core.Analysis
 import io.github.kallly.coffeeanalyzer.core.Bean
 import io.github.kallly.coffeeanalyzer.core.Brew
 import io.github.kallly.coffeeanalyzer.core.Library
 import io.github.kallly.coffeeanalyzer.core.Profile
 import io.github.kallly.coffeeanalyzer.core.Recipes
+import io.github.kallly.coffeeanalyzer.core.Trial
 import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Grinder
 import io.github.kallly.coffeeanalyzer.data.AppSettings
@@ -61,6 +63,7 @@ import io.github.kallly.coffeeanalyzer.ui.equipment.newMachine
 import io.github.kallly.coffeeanalyzer.ui.components.AppSheet
 import io.github.kallly.coffeeanalyzer.ui.history.BrewDetailScreen
 import io.github.kallly.coffeeanalyzer.ui.history.CompareScreen
+import io.github.kallly.coffeeanalyzer.ui.history.DeleteScreen
 import io.github.kallly.coffeeanalyzer.ui.history.DetailActions
 import io.github.kallly.coffeeanalyzer.ui.history.HistoryActions
 import io.github.kallly.coffeeanalyzer.ui.history.HistoryScreen
@@ -87,6 +90,7 @@ object Routes {
     @Serializable object History
     @Serializable data class BrewDetail(val id: String)
     @Serializable object Analysis
+    @Serializable object Delete
     @Serializable data class Compare(val ids: List<String>)
     @Serializable object Settings
     @Serializable object MachineTypes
@@ -156,9 +160,12 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
                 TabBar(Tab.HISTORY, tab)
             }
         }
+        composable<Routes.Delete> { DeleteScreen(HistoryUi(lib, brews, recipes), back, { c.delete(it) }) }
         composable<Routes.Analysis> {
             Column {
-                AnalysisScreen(lib, recipes, brews, AnalysisActions(again, { nav.navigate(Routes.BrewDetail(it)) }, { nav.navigate(Routes.Compare(it)) }), Modifier.weight(1f))
+                AnalysisScreen(lib, recipes, brews, AnalysisActions(again, { nav.navigate(Routes.BrewDetail(it)) }, { nav.navigate(Routes.Compare(it)) }) { v ->
+                    list.firstOrNull { it.id == v.base.machineId }?.let { m -> c.scope.launch { nav.navigate(Routes.BrewEdit(c.repository.startBrew(m, v.base, v).id)) { popUpTo<Routes.Home>() } } }
+                }, Modifier.weight(1f))
                 TabBar(Tab.ANALYSIS, tab)
             }
         }
@@ -166,14 +173,15 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
             val id = e.toRoute<Routes.BrewDetail>().id
             brews.firstOrNull { it.id == id }?.let { b ->
                 val same = remember(brews, recipes) { recipes.groups(brews).firstOrNull { g -> g.any { it.id == id } }.orEmpty() }
+                val trial = remember(brews, b, recipes) { brews.firstOrNull { it.id == b.baseBrewId }?.let { Trial.of(lib, it, b, Analysis(lib, recipes, brews.filter { x -> x.machineId == b.machineId }).regularity()) } }
                 BrewDetailScreen(
                     b, lib, same,
                     DetailActions(
                         back, { sharing = listOf(b) }, { nav.navigate(Routes.BrewEdit(id)) },
                         { again(b) },
-                        { back(); c.scope.launch { c.repository.deleteBrew(id) } }, { nav.navigate(Routes.Compare(it)) },
+                        { back(); c.delete(listOf(b)) }, { nav.navigate(Routes.Compare(it)) },
                     ),
-                    c.photos, remember(brews, b) { Profile(c.catalog, brews.filter { it.machineId == b.machineId && it.beanId != null && it.beanId == b.beanId }) },
+                    c.photos, remember(brews, b) { Profile(c.catalog, brews.filter { it.machineId == b.machineId && it.beanId != null && it.beanId == b.beanId }) }, trial,
                 )
             }
         }
@@ -236,7 +244,7 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
                 SettingsActions(
                     back, { t -> c.scope.launch { c.settings.update { it.copy(theme = t) } } }, { nav.navigate(Routes.MachineEdit(it)) },
                     { nav.navigate(Routes.MachineTypes) }, { nav.navigate(Routes.GrinderEdit(it)) }, { nav.navigate(Routes.GrindTerms) }, { nav.navigate(Routes.Tolerances) },
-                    files.csv, files.backup, files.restore,
+                    files.csv, files.backup, files.restore, { nav.navigate(Routes.Delete) },
                 ),
                 brews.count { !it.isDraft },
             )

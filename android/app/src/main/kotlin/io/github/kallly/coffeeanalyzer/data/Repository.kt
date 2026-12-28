@@ -7,6 +7,7 @@ import io.github.kallly.coffeeanalyzer.core.Entry
 import io.github.kallly.coffeeanalyzer.core.Grinder
 import io.github.kallly.coffeeanalyzer.core.Machine
 import io.github.kallly.coffeeanalyzer.core.Origin
+import io.github.kallly.coffeeanalyzer.core.Variation
 import io.github.kallly.coffeeanalyzer.BuildConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -44,9 +45,9 @@ class Repository(
     suspend fun brew(id: String): Brew? = dao.brew(id)?.toBrew()
 
     /** Crée un brouillon pré-rempli depuis [from], sinon le dernier café de cette machine (à défaut, du même type). */
-    suspend fun startBrew(machine: Machine, from: Brew? = null): Brew {
+    suspend fun startBrew(machine: Machine, from: Brew? = null, trial: Variation? = null): Brew {
         val previous = from ?: dao.previous(machine.id, machine.typeId)?.toBrew()
-        val bean = previous?.beanId?.let { id -> beans.first().firstOrNull { it.id == id && !it.archived } }
+        val bean = (trial?.beanId ?: previous?.beanId)?.let { id -> beans.first().firstOrNull { it.id == id && !it.archived } }
         val activeGrinders = grinders.first().filterNot { it.archived }
         val grinder = activeGrinders.firstOrNull { from != null && it.id == from.grinderId }
             ?: activeGrinders.firstOrNull { it.id == machine.grinderId }
@@ -62,7 +63,9 @@ class Repository(
             beanId = bean?.id,
             beanOrigin = Origin.CARRIED,
             grinderId = grinder?.id,
-            values = carried,
+            values = if (trial == null) carried else form.prune(carried + (trial.criterion.id to Entry(trial.to, Origin.EXPERIMENT))),
+            baseBrewId = trial?.base?.id,
+            variedCriteria = listOfNotNull(trial?.criterion?.id),
             startedAt = now(),
             carriedFrom = previous?.id,
             zone = ZoneId.systemDefault().id,

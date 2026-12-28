@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -15,6 +16,9 @@ import io.github.kallly.coffeeanalyzer.core.Recipes
 import io.github.kallly.coffeeanalyzer.ui.analysis.AnalysisActions
 import io.github.kallly.coffeeanalyzer.ui.analysis.AnalysisScreen
 import io.github.kallly.coffeeanalyzer.ui.theme.CoffeeTheme
+import io.github.kallly.coffeeanalyzer.ui.history.DeleteScreen
+import io.github.kallly.coffeeanalyzer.ui.history.HistoryUi
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,5 +43,17 @@ class AnalysisFlowTest {
         rule.onNode(hasContentDescription("Ce que tu cherches : Acidité 5", substring = true)).assertExists()
         rule.onNodeWithText("Corsé").performClick()
         rule.onNode(hasContentDescription("Ce que tu cherches : Acidité 1,", substring = true)).assertExists()
+    }
+
+    @Test fun `supprimer marque, se ravise, puis valide`() {
+        val deleted = mutableListOf<String>()
+        val lib = Library(Catalog.default, f.machines, listOf(f.grinder), f.beans, Format(Catalog.default))
+        rule.setContent { CoffeeTheme { DeleteScreen(HistoryUi(lib, listOf(f.sameA, f.sameB, f.sameC), Recipes(Catalog.default, listOf(f.grinder))), {}, { l -> deleted += l.map { it.id } }) } }
+        repeat(2) { rule.onAllNodes(hasContentDescription("Marquer pour suppression")).onFirst().performClick() }
+        rule.onNodeWithText("Supprimer 2 cafés").assertExists()
+        rule.onAllNodes(hasContentDescription("Garder ce café")).onFirst().performClick()
+        assertEquals(emptyList<String>(), deleted)
+        rule.onNodeWithText("Supprimer 1 café").performClick()
+        assertEquals(listOf("s2"), deleted)
     }
 }

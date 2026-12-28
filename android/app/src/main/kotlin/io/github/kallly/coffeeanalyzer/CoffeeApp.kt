@@ -6,11 +6,13 @@ import androidx.room.Room
 import io.github.kallly.coffeeanalyzer.core.BrewForm
 import io.github.kallly.coffeeanalyzer.core.Catalog
 import io.github.kallly.coffeeanalyzer.data.CoffeeDatabase
+import io.github.kallly.coffeeanalyzer.core.Brew
 import io.github.kallly.coffeeanalyzer.data.Exporter
 import io.github.kallly.coffeeanalyzer.data.PhotoStore
 import io.github.kallly.coffeeanalyzer.data.Repository
 import io.github.kallly.coffeeanalyzer.data.SettingsStore
 import io.github.kallly.coffeeanalyzer.data.TimerStore
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +25,9 @@ class AppContainer(context: Context, db: CoffeeDatabase) {
     val settings = SettingsStore(context)
     val photos = PhotoStore(context)
     val exporter = Exporter(context, catalog, repository, settings, photos)
+    /** Supprime des cafés et leurs photos. */
+    fun delete(brews: List<Brew>) = scope.launch { brews.forEach { b -> repository.deleteBrew(b.id); b.photos.forEach(photos::delete) } }
+
     val timer = TimerStore(context.getSharedPreferences("timer", Context.MODE_PRIVATE))
     /** Pour les enregistrements qui doivent finir même si l'écran se ferme. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

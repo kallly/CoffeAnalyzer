@@ -28,10 +28,14 @@ import io.github.kallly.coffeeanalyzer.core.Brew
 import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Library
 import io.github.kallly.coffeeanalyzer.core.Option
+import io.github.kallly.coffeeanalyzer.core.Period
 import io.github.kallly.coffeeanalyzer.core.Profile
 import io.github.kallly.coffeeanalyzer.data.PhotoStore
 import io.github.kallly.coffeeanalyzer.ui.brew.beanDetail
+import io.github.kallly.coffeeanalyzer.ui.components.AppSheet
 import io.github.kallly.coffeeanalyzer.ui.components.BottomBar
+import io.github.kallly.coffeeanalyzer.ui.components.PeriodPanel
+import io.github.kallly.coffeeanalyzer.ui.components.periodText
 import io.github.kallly.coffeeanalyzer.ui.components.CardBox
 import io.github.kallly.coffeeanalyzer.ui.components.ChipGroup
 import io.github.kallly.coffeeanalyzer.ui.components.Hint
@@ -46,6 +50,8 @@ import io.github.kallly.coffeeanalyzer.ui.components.RoundButton
 import io.github.kallly.coffeeanalyzer.ui.components.ScreenPadding
 import io.github.kallly.coffeeanalyzer.ui.components.TileGap
 import io.github.kallly.coffeeanalyzer.ui.components.TopBar
+import io.github.kallly.coffeeanalyzer.ui.history.EmptyCard
+import io.github.kallly.coffeeanalyzer.ui.history.FilterButton
 import io.github.kallly.coffeeanalyzer.ui.history.RatingBadge
 import io.github.kallly.coffeeanalyzer.ui.history.dayFormat
 import io.github.kallly.coffeeanalyzer.ui.theme.LocalPalette
@@ -63,7 +69,7 @@ fun ProfileRadar(profile: Profile, line: RadarSeries?) {
 
 /** Ce qui a été laissé hors de la zone, ou null. */
 fun excludedText(profile: Profile): String? = listOfNotNull(
-    profile.outliers.size.takeIf { profile.hasBand && it > 0 }?.let { if (it == 1) "1 café hors norme laissé de côté" else "$it cafés hors norme laissés de côté" },
+    profile.outliers.size.takeIf { profile.hasBand && it > 0 }?.let { if (it == 1) "1 café au goût très différent des autres laissé de côté" else "$it cafés au goût très différent des autres laissés de côté" },
     profile.strikes.takeIf { profile.hasBand && it > 0 }?.let { if (it == 1) "1 goût inhabituel ignoré" else "$it goûts inhabituels ignorés" },
     profile.mixed.size.takeIf { it > 0 }?.let { if (it == 1) "1 café avec lait ou sucre mis à part" else "$it cafés avec lait ou sucre mis à part" },
 ).joinToString(", ").ifEmpty { null }
@@ -72,7 +78,11 @@ fun excludedText(profile: Profile): String? = listOfNotNull(
 @Composable
 fun BeanDetailScreen(bean: Bean, brews: List<Brew>, lib: Library, now: Long, onBack: () -> Unit, onEdit: () -> Unit, onOpen: (String) -> Unit, onAgain: (Brew) -> Unit, photos: PhotoStore? = null) {
     val p = LocalPalette.current
-    val done = brews.filter { it.beanId == bean.id && !it.isDraft }.sortedByDescending { it.startedAt }
+    val all = brews.filter { it.beanId == bean.id && !it.isDraft }.sortedByDescending { it.startedAt }
+    var dates by rememberSaveable { mutableStateOf(Period().encode()) }
+    val period = Period.decode(dates)
+    var sheet by remember { mutableStateOf(false) }
+    val done = all.filter { period.accepts(it) }
     val machines = done.groupBy { it.machineId }.entries.sortedByDescending { it.value.size }.map { Option(it.key, lib.machineName(it.value.first())) }
     // Un expresso et un filtre n'ont pas le même goût : une cafetière à la fois.
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
@@ -81,11 +91,16 @@ fun BeanDetailScreen(bean: Bean, brews: List<Brew>, lib: Library, now: Long, onB
     val profile = remember(shown) { Profile(lib.catalog, shown) }
     val best = profile.best
     Column(Modifier.fillMaxSize().background(p.background)) {
-        TopBar(bean.name, onBack, bean.roaster?.takeIf { it.isNotBlank() }) { RoundButton(Icons.Edit, "Modifier la fiche", onEdit) }
+        TopBar(bean.name, onBack, bean.roaster?.takeIf { it.isNotBlank() }) {
+            if (all.isNotEmpty()) FilterButton(if (period.isAll) 0 else 1) { sheet = true }
+            RoundButton(Icons.Edit, "Modifier la fiche", onEdit)
+        }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(TileGap)) {
             bean.photo?.let { AsyncImage(photos?.file(it), "Photo du paquet", Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)).background(p.chip), contentScale = ContentScale.Crop) }
             if (machines.size > 1) ChipGroup(machines, machine, { if (it != null) picked = it })
-            if (done.isEmpty()) CardBox(Modifier.fillMaxWidth()) {
+            if (!period.isAll) Hint(periodText(period))
+            if (done.isEmpty() && all.isNotEmpty()) EmptyCard("Aucun café sur cette période", "Change le filtre pour en voir plus.")
+            else if (done.isEmpty()) CardBox(Modifier.fillMaxWidth()) {
                 Text("Pas encore préparé", style = MaterialTheme.typography.titleLarge)
                 Hint("Son goût apparaîtra ici après ton premier café.", Modifier.padding(top = 4.dp))
             } else CardBox(Modifier.fillMaxWidth()) {
@@ -106,7 +121,7 @@ fun BeanDetailScreen(bean: Bean, brews: List<Brew>, lib: Library, now: Long, onB
                 if (rated) {
                     ProfileRadar(profile, best?.let { b -> RadarSeries("Le mieux noté, ${Format.number(b.number("rating")!!)}/10", profile.axes.map { b.number(it.criterion.id) }, p.actual) })
                     if (!profile.hasBand) Hint("La zone de goût habituel apparaît à partir de ${Profile.MIN_BAND} cafés notés.", Modifier.padding(top = 6.dp))
-                    if (best != null && best in profile.outliers) Hint("Ton meilleur café sort de l'habitude : à refaire pour confirmer.", Modifier.padding(top = 6.dp))
+                    profile.luckier?.let { Hint("Un café noté ${Format.number(it.number("rating")!!)}/10 n'est pas retenu comme meilleur : son goût n'a rien à voir avec les autres.", Modifier.padding(top = 6.dp)) }
                 }
                 excludedText(profile)?.let { Hint("$it.", Modifier.padding(top = 6.dp)) }
             }
@@ -119,11 +134,12 @@ fun BeanDetailScreen(bean: Bean, brews: List<Brew>, lib: Library, now: Long, onB
             if (shown.isNotEmpty()) CardBox(Modifier.fillMaxWidth()) {
                 Text("Les cafés", style = MaterialTheme.typography.titleLarge)
                 shown.forEach { b ->
-                    val tag = when { b.id == best?.id -> "Le mieux noté"; b in profile.outliers -> "Hors norme"; b in profile.mixed -> "Avec lait ou sucre"; else -> null }
+                    val tag = when { b.id == best?.id -> "Le mieux noté"; b in profile.outliers -> "Très différent des autres"; b in profile.mixed -> "Avec lait ou sucre"; else -> null }
                     MenuRow(b.localTime.format(dayFormat).replaceFirstChar { it.uppercase() }, tag, { onOpen(b.id) }) { RatingBadge(b.number("rating")) }
                 }
             }
         }
         if (best != null) BottomBar { Hint("Noté ${Format.number(best.number("rating")!!)}/10", Modifier.weight(1f)); PrimaryButton("Refaire le meilleur", { onAgain(best) }) }
     }
+    if (sheet) AppSheet({ sheet = false }) { PeriodPanel(period, { dates = it.encode() }, { sheet = false }) }
 }

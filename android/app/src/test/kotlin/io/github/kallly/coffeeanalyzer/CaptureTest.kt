@@ -161,6 +161,21 @@ class CaptureTest {
     @Test @Config(qualifiers = "+h1400dp") fun analysisLevers() = shot("analyse-leviers") { Ana(AnalysisTab.LEVERS) }
     @Test fun analysisLeversNight() = shot("analyse-leviers-nuit", ThemeChoice.NUIT) { Ana(AnalysisTab.LEVERS) }
     @Test @Config(qualifiers = "+h1100dp") fun analysisRegular() = shot("analyse-regularite") { Ana(AnalysisTab.REGULAR) }
+    @Test @Config(qualifiers = "+h1300dp") fun analysisTry() = shot("analyse-essayer") { Ana(AnalysisTab.TRY) }
+    @Test fun analysisTryNight() = shot("analyse-essayer-nuit", ThemeChoice.NUIT) { Ana(AnalysisTab.TRY) }
+    @Test @Config(fontScale = 1.5f) fun analysisTryLarge() = shot("analyse-essayer-grande-police") { Ana(AnalysisTab.TRY) }
+    @Test fun trial() = shot("essai-bilan") {
+        val b = f.sameB.copy(id = "t", values = f.sameB.values + ("grind" to io.github.kallly.coffeeanalyzer.core.Entry("15")), baseBrewId = "s1", variedCriteria = listOf("grind"))
+        BrewDetailScreen(b, lib, emptyList(), DetailActions(), trial = io.github.kallly.coffeeanalyzer.core.Trial.of(lib, f.sameA, b, null))
+    }
+    @Test fun trialBrew() = shot("essai-saisie") {
+        val v = f.sameA.values.filterKeys { it in setOf("dose", "basket", "tamp") }.mapValues { it.value.copy(origin = io.github.kallly.coffeeanalyzer.core.Origin.CARRIED) } + ("grind" to io.github.kallly.coffeeanalyzer.core.Entry("15", io.github.kallly.coffeeanalyzer.core.Origin.EXPERIMENT))
+        Flow(ui(f.espresso, f.sameA.copy(id = "t", finishedAt = null, values = v, baseBrewId = "s1", variedCriteria = listOf("grind"), startedAt = f.at(28)), f.sameA))
+    }
+    @Test fun period() = sheet("filtre-periode") { io.github.kallly.coffeeanalyzer.ui.components.PeriodPanel(io.github.kallly.coffeeanalyzer.core.Period(io.github.kallly.coffeeanalyzer.core.Period.Kind.MONTH), {}, {}) }
+    @Test fun delete() = shot("supprimer") { io.github.kallly.coffeeanalyzer.ui.history.DeleteScreen(history, {}, {}, setOf("k0", "s2")) }
+    @Test fun deleteNight() = shot("supprimer-nuit", ThemeChoice.NUIT) { io.github.kallly.coffeeanalyzer.ui.history.DeleteScreen(history, {}, {}, setOf("k0", "s2")) }
+    @Test @Config(fontScale = 1.5f) fun deleteLarge() = shot("supprimer-grande-police") { io.github.kallly.coffeeanalyzer.ui.history.DeleteScreen(history, {}, {}, setOf("k0", "s2")) }
     @Test fun analysisFew() = shot("analyse-debut") { Ana(AnalysisTab.LEVERS, listOf(f.sameA, f.sameB, f.sameC)) }
     @Test fun analysisEmpty() = shot("analyse-vide") { Ana(AnalysisTab.GOAL, emptyList()) }
     @Test fun share() = sheet("envoi") { SharePanel(2, 3, {}) {} }

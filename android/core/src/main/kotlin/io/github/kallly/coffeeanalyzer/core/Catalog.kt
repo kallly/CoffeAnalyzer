@@ -46,6 +46,8 @@ data class Criterion(
     val type: ValueType,
     val short: String? = null,
     val help: String? = null,
+    /** À quoi s'attendre si on le change : une hypothèse, pas une promesse. */
+    val learn: String? = null,
     val unit: String? = null,
     val step: Double = 1.0,
     val min: Double = 0.0,

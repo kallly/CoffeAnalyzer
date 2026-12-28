@@ -39,6 +39,7 @@ import io.github.kallly.coffeeanalyzer.core.Library
 import io.github.kallly.coffeeanalyzer.core.Profile
 import io.github.kallly.coffeeanalyzer.core.Recipes
 import io.github.kallly.coffeeanalyzer.core.Stage
+import io.github.kallly.coffeeanalyzer.core.Trial
 import io.github.kallly.coffeeanalyzer.core.ValueType
 import io.github.kallly.coffeeanalyzer.data.PhotoStore
 import io.github.kallly.coffeeanalyzer.ui.beans.ProfileRadar
@@ -77,7 +78,7 @@ class DetailActions(
 private val fullDay = DateTimeFormatter.ofPattern("EEE d MMM yyyy, H'\u00A0h\u00A0'mm", Locale.FRENCH)
 
 @Composable
-fun BrewDetailScreen(b: Brew, lib: Library, same: List<Brew>, a: DetailActions, photos: PhotoStore? = null, habit: Profile? = null) {
+fun BrewDetailScreen(b: Brew, lib: Library, same: List<Brew>, a: DetailActions, photos: PhotoStore? = null, habit: Profile? = null, trial: Trial? = null) {
     val p = LocalPalette.current
     val catalog = lib.catalog
     val type = catalog.type(b.typeId)
@@ -109,6 +110,7 @@ fun BrewDetailScreen(b: Brew, lib: Library, same: List<Brew>, a: DetailActions, 
                 if (unknown.isNotEmpty()) Hint("Non noté : " + unknown.joinToString(", ") { it.shortLabel.lowercase(Locale.FRENCH) }, Modifier.padding(top = 8.dp))
             }
             if (b.note.isNotBlank()) CardBox(Modifier.fillMaxWidth()) { Text("Notes", style = MaterialTheme.typography.titleLarge); Text(b.note, Modifier.padding(top = 4.dp)) }
+            trial?.let { TrialCard(it, lib) { a.group(listOf(it.base.id, b.id)) } }
             if (same.size > 1) CardBox(Modifier.fillMaxWidth()) { MenuRow("${same.size} fois la même recette", ratingRange(same).replaceFirstChar { it.uppercase() }, { a.group(same.map { it.id }) }) }
             lib.bean(b)?.let { bean -> CardBox(Modifier.fillMaxWidth()) { Text(bean.fullName, style = MaterialTheme.typography.titleLarge); beanDetail(bean, lib.format, b.startedAt)?.let { Hint(it) } } }
             Section("Préparation", type.fields(Stage.PREP).map { (it.label ?: catalog.criterion(it.criterionId).label) to catalog.criterion(it.criterionId) }, b, lib, Derived.ratio(type, b.values)?.let { "Ratio calculé" to "1 pour ${Format.number(Math.round(it * 10) / 10.0)}" })
@@ -122,6 +124,24 @@ fun BrewDetailScreen(b: Brew, lib: Library, same: List<Brew>, a: DetailActions, 
         title = { Text("Supprimer ce café ?", style = MaterialTheme.typography.titleLarge) }, text = { Text("Il disparaîtra de l'historique et de l'analyse.") },
         confirmButton = { QuietButton("Supprimer", { confirm = false; a.delete() }, danger = true) }, dismissButton = { QuietButton("Garder", { confirm = false }) },
     )
+}
+
+/** Bilan d'une variation : ce qui a changé, et si on peut y croire. */
+@Composable
+private fun TrialCard(t: Trial, lib: Library, onCompare: () -> Unit) = CardBox(Modifier.fillMaxWidth()) {
+    Text("Variation testée", style = MaterialTheme.typography.titleLarge)
+    t.changed.forEach { c -> Text("${c.label} : ${lib.value(c, t.base) ?: "vide"} → ${lib.value(c, t.brew) ?: "vide"}", Modifier.padding(top = 4.dp)) }
+    if (t.changed.isEmpty()) Text("Finalement, le réglage n'a pas changé.", Modifier.padding(top = 4.dp))
+    Text(
+        when {
+            t.compared == 0 -> "Note le goût des deux cafés pour voir la différence."
+            t.effects.isEmpty() -> "Pas de différence nette de goût."
+            else -> t.effects.joinToString(", ") { (c, d) -> "${c.shortLabel} ${if (d > 0) "+" else "−"}${Format.number(kotlin.math.abs(d))}" }
+        },
+        Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium,
+    )
+    if (t.compared > 0) Hint(if (t.changed.size > 1) "Plusieurs réglages ont changé : difficile de savoir lequel compte." else "Un seul essai : refais-le pour confirmer.", Modifier.padding(top = 2.dp))
+    QuietButton("Comparer les deux", onCompare)
 }
 
 @Composable

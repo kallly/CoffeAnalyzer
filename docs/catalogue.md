@@ -10,6 +10,7 @@
 | `tol` / `tolPct` | écart sous lequel deux valeurs sont « identiques » |
 | `ordinal` | options ordonnées, exploitables comme un nombre |
 | `when` | affiché seulement si un autre critère a une de ces valeurs |
+| `learn` | à quoi s'attendre si on le change, au conditionnel ; obligatoire si une machine lui donne un `delta` |
 | `timer` | le chronomètre peut y écrire |
 
 ## Machine

@@ -10,12 +10,12 @@ class Profile(private val catalog: Catalog, all: List<Brew>) {
     /** Cafés servis avec lait ou sucre, écartés s'il en existe d'autres : leur goût n'est pas comparable. */
     val mixed: List<Brew>
     val brews: List<Brew>
-    /** Cafés entiers hors norme : au moins deux goûts très loin de l'habitude. */
+    /** Cafés non représentatifs : au moins deux goûts très loin de la médiane. La note n'entre pas en compte : un café toujours mauvais reste la norme. */
     val outliers: List<Brew>
     /** Goûts isolés hors norme, retirés de la zone sans écarter le reste du café. */
     val strikes: Int
     val axes: List<Axis>
-    /** Le mieux noté, le plus récent en cas d'égalité. */
+    /** Le mieux noté parmi les cafés représentatifs, le plus récent en cas d'égalité. */
     val best: Brew?
 
     init {
@@ -24,7 +24,6 @@ class Profile(private val catalog: Catalog, all: List<Brew>) {
         val use = plain.ifEmpty { withMilk }
         mixed = if (plain.isEmpty()) emptyList() else withMilk
         brews = use
-        best = use.filter { it.number("rating") != null }.maxWithOrNull(compareBy({ it.number("rating") }, { it.startedAt }))
 
         val odd: Map<String, Set<String>> = catalog.radar.associate { c -> c.id to abnormal(use, c.id) }
         val candidates = use.filter { b -> odd.values.count { b.id in it } >= 2 }
@@ -32,12 +31,16 @@ class Profile(private val catalog: Catalog, all: List<Brew>) {
         val out = if (candidates.size * 4 <= use.size) candidates else emptyList()
         outliers = out
         val kept = use - out.toSet()
+        best = kept.filter { it.number("rating") != null }.maxWithOrNull(compareBy({ it.number("rating") }, { it.startedAt }))
         strikes = odd.values.sumOf { ids -> kept.count { it.id in ids } }
         axes = catalog.radar.map { c ->
             val v = kept.filter { it.id !in odd.getValue(c.id) }.mapNotNull { it.number(c.id) }.sorted()
             Axis(c, v.size, v.takeIf { it.isNotEmpty() }?.let { quantile(it, .5) }, v.takeIf { it.size >= MIN_BAND }?.let { quantile(it, .1) }, v.takeIf { it.size >= MIN_BAND }?.let { quantile(it, .9) })
         }
     }
+
+    /** Café écarté mieux noté que [best] : un coup de chance ou une erreur, à signaler. */
+    val luckier get() = outliers.filter { (it.number("rating") ?: -1.0) > (best?.number("rating") ?: -1.0) }.maxByOrNull { it.number("rating")!! }
 
     val hasBand get() = axes.count { it.low != null } >= 3
     /** Goûts marqués, puis goûts discrets, d'après la médiane. */

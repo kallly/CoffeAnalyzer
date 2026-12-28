@@ -24,6 +24,25 @@ class ProfileTest {
         assertTrue(p.axis("bitterness").high!! <= 3); assertTrue(p.axis("body").low!! >= 3)
     }
 
+    @Test fun `un paquet toujours mauvais reste la norme, seul le cafe different est ecarte`() {
+        // Six cafés ratés à 2/10 qui se ressemblent, et un très bon qui n'a rien à voir.
+        val bad = List(6) { brew(1, 5, 1 + it % 2, 2.0) }
+        val lucky = brew(4, 1, 5, 9.0)
+        val p = Profile(c, bad + lucky)
+        assertEquals(listOf(lucky), p.outliers); assertEquals(2.0, p.best!!.number("rating")!!, 0.0); assertEquals(lucky, p.luckier)
+        assertEquals(5.0, p.axis("bitterness").median!!, 0.0)
+    }
+
+    @Test fun `periodes`() {
+        val today = java.time.LocalDate.of(2026, 12, 28)
+        fun on(d: String) = brew(1, 1, 1).copy(startedAt = java.time.LocalDate.parse(d).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())
+        assertTrue(Period(Period.Kind.MONTH).accepts(on("2026-12-01"), today)); assertFalse(Period(Period.Kind.MONTH).accepts(on("2026-11-30"), today))
+        assertTrue(Period(Period.Kind.DAYS_30).accepts(on("2026-11-29"), today)); assertFalse(Period(Period.Kind.DAYS_30).accepts(on("2026-11-28"), today))
+        val custom = Period(Period.Kind.CUSTOM, java.time.LocalDate.of(2026, 12, 2), java.time.LocalDate.of(2026, 12, 4))
+        assertTrue(custom.accepts(on("2026-12-04"), today)); assertFalse(custom.accepts(on("2026-12-05"), today))
+        assertEquals(custom, Period.decode(custom.encode())); assertEquals(Period(), Period.decode(Period().encode()))
+    }
+
     @Test fun `un seul gout aberrant retire ce gout, pas le cafe`() {
         val p = Profile(c, List(5) { brew(2, 2, 4) } + brew(5, 2, 4))
         assertTrue(p.outliers.isEmpty()); assertEquals(1, p.strikes)

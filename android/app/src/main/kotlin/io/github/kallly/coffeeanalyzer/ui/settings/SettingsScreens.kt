@@ -64,6 +64,7 @@ class SettingsActions(
     val csv: (CsvExport.Style) -> Unit = {},
     val backup: () -> Unit = {},
     val restore: () -> Unit = {},
+    val delete: () -> Unit = {},
 )
 
 @Composable
@@ -107,6 +108,7 @@ fun SettingsScreen(s: AppSettings, machines: List<Machine>, grinders: List<Grind
         }
         MenuRow("Sauvegarder", "Tout, photos comprises, dans un fichier", a.backup)
         MenuRow("Restaurer une sauvegarde", "Ajoute ce qui manque, n'efface rien", a.restore)
+        if (done > 0) MenuRow("Supprimer des cafés", "Trier et effacer rapidement l'historique", a.delete)
     }
 }
 

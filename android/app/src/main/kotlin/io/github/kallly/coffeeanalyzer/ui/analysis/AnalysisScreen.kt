@@ -2,7 +2,6 @@ package io.github.kallly.coffeeanalyzer.ui.analysis
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,15 +44,23 @@ import io.github.kallly.coffeeanalyzer.core.Factor
 import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Library
 import io.github.kallly.coffeeanalyzer.core.Option
+import io.github.kallly.coffeeanalyzer.core.Period
 import io.github.kallly.coffeeanalyzer.core.Recipes
 import io.github.kallly.coffeeanalyzer.core.ValueType
+import io.github.kallly.coffeeanalyzer.core.Variation
+import io.github.kallly.coffeeanalyzer.core.Variations
+import io.github.kallly.coffeeanalyzer.ui.components.AppIcon
+import io.github.kallly.coffeeanalyzer.ui.components.AppSheet
 import io.github.kallly.coffeeanalyzer.ui.components.CardBox
 import io.github.kallly.coffeeanalyzer.ui.components.Chip
 import io.github.kallly.coffeeanalyzer.ui.components.ChipGroup
 import io.github.kallly.coffeeanalyzer.ui.components.Hint
+import io.github.kallly.coffeeanalyzer.ui.components.Icons
 import io.github.kallly.coffeeanalyzer.ui.components.LevelRow
 import io.github.kallly.coffeeanalyzer.ui.components.MenuRow
+import io.github.kallly.coffeeanalyzer.ui.components.PeriodPanel
 import io.github.kallly.coffeeanalyzer.ui.components.PrimaryButton
+import io.github.kallly.coffeeanalyzer.ui.components.periodText
 import io.github.kallly.coffeeanalyzer.ui.components.QuietButton
 import io.github.kallly.coffeeanalyzer.ui.components.Radar
 import io.github.kallly.coffeeanalyzer.ui.components.RadarLegend
@@ -62,6 +69,8 @@ import io.github.kallly.coffeeanalyzer.ui.components.ScreenPadding
 import io.github.kallly.coffeeanalyzer.ui.components.SeriesStyle
 import io.github.kallly.coffeeanalyzer.ui.components.TileGap
 import io.github.kallly.coffeeanalyzer.ui.components.TopBar
+import io.github.kallly.coffeeanalyzer.ui.history.EmptyCard
+import io.github.kallly.coffeeanalyzer.ui.history.FilterButton
 import io.github.kallly.coffeeanalyzer.ui.history.dayFormat
 import io.github.kallly.coffeeanalyzer.ui.history.ratingRange
 import io.github.kallly.coffeeanalyzer.ui.theme.LocalPalette
@@ -72,9 +81,9 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.math.abs
 import kotlin.math.round
 
-enum class AnalysisTab(val label: String) { GOAL("Trouver un goût"), LEVERS("Leviers"), REGULAR("Régularité") }
+enum class AnalysisTab(val label: String) { GOAL("Trouver un goût"), LEVERS("Leviers"), REGULAR("Régularité"), TRY("Essayer") }
 
-class AnalysisActions(val again: (Brew) -> Unit = {}, val open: (String) -> Unit = {}, val group: (List<String>) -> Unit = {})
+class AnalysisActions(val again: (Brew) -> Unit = {}, val open: (String) -> Unit = {}, val group: (List<String>) -> Unit = {}, val attempt: (Variation) -> Unit = {})
 
 private fun cups(n: Int) = if (n == 1) "1 café" else "$n cafés"
 private fun low(s: String) = s.lowercase(Locale.FRENCH)
@@ -89,8 +98,11 @@ fun AnalysisScreen(lib: Library, recipes: Recipes, brews: List<Brew>, a: Analysi
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var roast by rememberSaveable { mutableStateOf<String?>(null) }
     var milk by rememberSaveable { mutableStateOf(false) }
+    var dates by rememberSaveable { mutableStateOf(Period().encode()) }
+    val period = Period.decode(dates)
+    var sheet by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize().background(LocalPalette.current.background)) {
-        TopBar("Analyse")
+        TopBar("Analyse") { if (done.isNotEmpty()) FilterButton(listOf(!period.isAll, milk, roast != null).count { it }) { sheet = true } }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(TileGap)) {
             if (done.isEmpty()) {
                 CardBox(Modifier.fillMaxWidth()) {
@@ -104,7 +116,7 @@ fun AnalysisScreen(lib: Library, recipes: Recipes, brews: List<Brew>, a: Analysi
             }
             val machine = picked?.takeIf { m -> machines.any { it.id == m } } ?: machines.first().id
             if (machines.size > 1) ChipGroup(machines, machine, { if (it != null) picked = it })
-            val own = done.filter { it.machineId == machine }
+            val own = done.filter { it.machineId == machine && period.accepts(it) }
             // Café noir et café au lait ne se comparent pas.
             val both = own.any(::isPlain) && own.any { !isPlain(it) }
             val served = if (both) own.filter { isPlain(it) != milk } else own
@@ -112,11 +124,19 @@ fun AnalysisScreen(lib: Library, recipes: Recipes, brews: List<Brew>, a: Analysi
             fun roastOf(b: Brew) = lib.bean(b)?.values?.get("roast")
             val roasts = roastField.choices.filter { o -> served.any { roastOf(it) == o.id } }
             val keep = roast?.takeIf { r -> roasts.any { it.id == r } }
-            val shown = remember(done, machine, milk, keep, lib) { if (keep == null) served else served.filter { roastOf(it) == keep } }
-            if (both || roasts.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (both) Chip("Avec lait ou sucre", milk, { milk = !milk }, multi = true)
-                if (roasts.size > 1) roasts.forEach { o -> Chip("Torréfaction ${low(o.label)}", keep == o.id, { roast = if (keep == o.id) null else o.id }) }
+            val shown = remember(done, machine, milk, keep, lib, dates) { if (keep == null) served else served.filter { roastOf(it) == keep } }
+            val active = listOfNotNull(periodText(period).takeIf { !period.isAll }, "avec lait ou sucre".takeIf { both && milk }, keep?.let { k -> "torréfaction " + low(roasts.first { it.id == k }.label) })
+            if (active.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                Hint(active.joinToString(", ").replaceFirstChar { it.uppercase() } + " : ${cups(shown.size)}", Modifier.weight(1f))
+                QuietButton("Tout voir", { dates = Period().encode(); milk = false; roast = null })
             }
+            if (sheet) AppSheet({ sheet = false }) {
+                PeriodPanel(period, { dates = it.encode() }, { sheet = false }) {
+                    if (roasts.size > 1 || keep != null) { Text("Torréfaction", Modifier.padding(top = 14.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall); ChipGroup(roasts, keep, { roast = it }) }
+                    if (both) { Text("Servi", Modifier.padding(top = 14.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall); ChipGroup(listOf(Option("no", "Noir"), Option("yes", "Avec lait ou sucre")), if (milk) "yes" else "no", { milk = it == "yes" }) }
+                }
+            }
+            if (shown.isEmpty()) { EmptyCard("Aucun café sur cette période", "Change les filtres pour en voir plus."); return@Column }
             val analysis = remember(shown, recipes, lib) { Analysis(lib, recipes, shown) }
             val levers by produceState<Analysis.Levers?>(null, analysis) { value = null; value = withContext(compute) { analysis.levers() } }
 
@@ -124,6 +144,7 @@ fun AnalysisScreen(lib: Library, recipes: Recipes, brews: List<Brew>, a: Analysi
                 AnalysisTab.GOAL -> Goal(lib, analysis, levers, a)
                 AnalysisTab.LEVERS -> Levers(levers)
                 AnalysisTab.REGULAR -> Regular(lib, analysis, a)
+                AnalysisTab.TRY -> Try(lib, recipes, shown, machine, keep, a)
             }
         }
     }
@@ -323,6 +344,55 @@ private fun Regular(lib: Library, analysis: Analysis, a: AnalysisActions) {
         Text("Recettes refaites", style = MaterialTheme.typography.titleLarge)
         r.groups.forEach { g -> MenuRow("${g.size} fois, ${ratingRange(g)}", listOfNotNull(lib.bean(g.first())?.name, g.first().localTime.format(dayFormat)).joinToString(", dès le "), { a.group(g.map { it.id }) }) }
     }
+}
+
+// ---- 4. Essayer autre chose
+
+@Composable
+private fun Try(lib: Library, recipes: Recipes, brews: List<Brew>, machineId: String, roast: String?, a: AnalysisActions) {
+    val p = LocalPalette.current
+    val machine = lib.machines.firstOrNull { it.id == machineId && !it.archived }
+    val beans = lib.beans.filter { !it.archived && (roast == null || it.values["roast"] == roast) }
+    var beanId by rememberSaveable { mutableStateOf<String?>(null) }
+    var cups by rememberSaveable { mutableStateOf<String?>(null) }
+    var page by rememberSaveable { mutableStateOf(0) }
+    val bean = beanId?.takeIf { id -> beans.any { it.id == id } }
+    val sizes = brews.mapNotNull { it.number("cups") }.distinct().sorted()
+    val plan = remember(lib, recipes, brews, machine, bean, cups) { machine?.let { Variations(lib, recipes).propose(it, brews, bean, cups?.toDoubleOrNull()) } }
+
+    CardBox(Modifier.fillMaxWidth()) {
+        Text("Change une seule chose", style = MaterialTheme.typography.titleLarge)
+        Hint("Le but n'est pas le meilleur café, mais d'apprendre ce que change chaque réglage.")
+        if (beans.size > 1) { Text("Avec quel café ?", Modifier.padding(top = 12.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall); ChipGroup(beans.map { Option(it.id, it.name) }, bean, { beanId = it; page = 0 }) }
+        if (sizes.size > 1) { Text("Pour combien de tasses ?", Modifier.padding(top = 12.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall); ChipGroup(sizes.map { Option(Format.raw(it), Format.number(it)) }, cups, { cups = it; page = 0 }) }
+        plan?.let { t ->
+            Text("Recette de départ", Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleSmall)
+            Hint("${lib.bean(t.base)?.name ?: "Café non précisé"}, ${t.base.localTime.format(dayFormat)}" + (t.base.number("rating")?.let { ", noté ${Format.number(it)}/10" } ?: ""))
+            if (!t.sameBean) Hint("Faite avec un autre paquet : le goût peut aussi changer pour cette raison.")
+            if (!t.sameCups) Hint("Faite pour un autre nombre de tasses.")
+        }
+    }
+    val ideas = plan?.ideas.orEmpty()
+    if (ideas.isEmpty()) CardBox(Modifier.fillMaxWidth()) {
+        Text("Pas d'idée pour l'instant", style = MaterialTheme.typography.titleLarge)
+        Hint(if (machine == null) "Cette cafetière n'est plus dans tes réglages." else "Remplis plus de réglages sur ton prochain café : l'appli ne varie que ce qu'elle connaît.", Modifier.padding(top = 4.dp))
+    }
+    if (ideas.isEmpty()) return
+    val pages = (ideas.size + 2) / 3
+    ideas.drop(page % pages * 3).take(3).forEach { v ->
+        CardBox(Modifier.fillMaxWidth()) {
+            Text(v.label, style = MaterialTheme.typography.titleMedium, color = p.muted)
+            Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(v.fromText, style = MaterialTheme.typography.titleLarge, color = p.muted)
+                AppIcon(Icons.Next, "devient", tint = p.muted)
+                Text(v.toText, style = MaterialTheme.typography.headlineSmall, color = p.accent)
+            }
+            v.criterion.learn?.let { Text(it, Modifier.padding(top = 8.dp)) }
+            Hint(when (v.tries) { 0 -> "Jamais changé sur cette cafetière."; 1 -> "Changé une seule fois jusqu'ici."; else -> "Changé ${v.tries} fois, mais jamais dans cette recette." }, Modifier.padding(top = 4.dp))
+            PrimaryButton("Faire ce café", { a.attempt(v) }, Modifier.fillMaxWidth().padding(top = 12.dp))
+        }
+    }
+    if (pages > 1) QuietButton("Voir d'autres idées", { page++ }, Modifier.fillMaxWidth(), icon = Icons.Repeat)
 }
 
 @Composable

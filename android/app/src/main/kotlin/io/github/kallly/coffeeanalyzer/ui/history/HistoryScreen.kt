@@ -39,6 +39,7 @@ import io.github.kallly.coffeeanalyzer.core.Brew
 import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Library
 import io.github.kallly.coffeeanalyzer.core.Option
+import io.github.kallly.coffeeanalyzer.core.Period
 import io.github.kallly.coffeeanalyzer.core.Recipes
 import io.github.kallly.coffeeanalyzer.core.Selection
 import io.github.kallly.coffeeanalyzer.data.PhotoStore
@@ -51,6 +52,7 @@ import io.github.kallly.coffeeanalyzer.ui.components.ChipGroup
 import io.github.kallly.coffeeanalyzer.ui.components.Hint
 import io.github.kallly.coffeeanalyzer.ui.components.Icons
 import io.github.kallly.coffeeanalyzer.ui.components.MachineArt
+import io.github.kallly.coffeeanalyzer.ui.components.PeriodPicker
 import io.github.kallly.coffeeanalyzer.ui.components.PrimaryButton
 import io.github.kallly.coffeeanalyzer.ui.components.QuietButton
 import io.github.kallly.coffeeanalyzer.ui.components.RoundButton
@@ -61,10 +63,10 @@ import io.github.kallly.coffeeanalyzer.ui.theme.LocalPalette
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-data class HistoryFilter(val machine: String? = null, val bean: String? = null, val minRating: Int? = null, val aroma: String? = null) {
-    val count get() = listOf(machine, bean, minRating, aroma).count { it != null }
+data class HistoryFilter(val machine: String? = null, val bean: String? = null, val minRating: Int? = null, val aroma: String? = null, val period: Period = Period()) {
+    val count get() = listOf(machine, bean, minRating, aroma).count { it != null } + if (period.isAll) 0 else 1
     fun accepts(b: Brew) = (machine == null || b.machineId == machine) && (bean == null || b.beanId == bean) &&
-        (minRating == null || (b.number("rating") ?: -1.0) >= minRating) && (aroma == null || aroma in Selection.families(b.text("aromas")))
+        period.accepts(b) && (minRating == null || (b.number("rating") ?: -1.0) >= minRating) && (aroma == null || aroma in Selection.families(b.text("aromas")))
 }
 
 data class HistoryUi(val lib: Library, val brews: List<Brew>, val recipes: Recipes)
@@ -128,7 +130,7 @@ fun HistoryScreen(ui: HistoryUi, a: HistoryActions, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun FilterButton(count: Int, onClick: () -> Unit) {
+internal fun FilterButton(count: Int, onClick: () -> Unit) {
     val p = LocalPalette.current
     Box {
         RoundButton(Icons.Filter, if (count == 0) "Filtrer" else "Filtrer, $count actif" + if (count > 1) "s" else "", onClick)
@@ -137,7 +139,7 @@ private fun FilterButton(count: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyCard(title: String, text: String?) = CardBox(Modifier.fillMaxWidth()) {
+internal fun EmptyCard(title: String, text: String?) = CardBox(Modifier.fillMaxWidth()) {
     Text(title, style = MaterialTheme.typography.titleLarge); text?.let { Hint(it, Modifier.padding(top = 4.dp)) }
 }
 
@@ -215,6 +217,8 @@ fun FilterPanel(ui: HistoryUi, f: HistoryFilter, results: Int, onChange: (Histor
             Text(title, Modifier.padding(top = 14.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall)
             ChipGroup(options, selected, pick)
         }
+        Text("Période", Modifier.padding(top = 14.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall)
+        PeriodPicker(f.period) { onChange(f.copy(period = it)) }
         block("Cafetière", machines, f.machine) { onChange(f.copy(machine = it)) }
         block("Paquet", beans, f.bean) { onChange(f.copy(bean = it)) }
         block("Note d'au moins", listOf(5, 6, 7, 8, 9).map { Option("$it", "$it") }, f.minRating?.toString()) { onChange(f.copy(minRating = it?.toInt())) }

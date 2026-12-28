@@ -46,6 +46,7 @@ for m in idx["machines"]:
             check(bool(f.get("cap")) == (f["c"] in enabled), f"{m}/{f['c']}: cap et enables incohérents")
             if "delta" in f and c["type"] in {"number", "duration", "grind", "heat"}:
                 check("safe" in f, f"{m}/{f['c']}: delta sans bornes safe")
+            check("delta" not in f or c.get("learn"), f"{f['c']}: delta sans phrase learn")
             opts = {o["id"] for o in c.get("options", [])}
             check(set(f.get("avoid", []) + f.get("options", [])) <= opts, f"{m}/{f['c']}: option inconnue")
 t = load("taste.json")
