@@ -5,6 +5,7 @@ WORKDIR /app
 COPY server/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
  && useradd --uid 10001 --no-create-home coffee && mkdir /data && chown coffee /data
+COPY LICENSE.md NOTICE.md ./
 COPY catalog catalog
 COPY server/coffee_server coffee_server
 USER coffee

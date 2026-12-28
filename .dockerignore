@@ -3,3 +3,5 @@
 !server/coffee_server
 !server/requirements.txt
 **/__pycache__
+!LICENSE.md
+!NOTICE.md

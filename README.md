@@ -10,4 +10,8 @@ Application Android pour noter ses cafés (réglages, mesures, goût, photo), le
 
 Développement : voir [CLAUDE.md](CLAUDE.md) et [docs/](docs/).
 
+## Licence
+
+Code ouvert, **usage commercial interdit** : [PolyForm Noncommercial 1.0.0](LICENSE.md). Tu peux utiliser, modifier et partager le projet gratuitement, en gardant la licence et la mention de l'auteur. Elle couvre aussi toutes les versions passées ([détails](NOTICE.md)).
+
 Polices [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) et [Figtree](https://github.com/erikdkennedy/figtree), sous licence SIL OFL 1.1.

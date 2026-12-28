@@ -67,5 +67,6 @@ jobs:
           docker buildx create --use
           docker buildx build -f server/Dockerfile --platform linux/amd64,linux/arm64 --push \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0" \
             -t "$image:${GITHUB_REF_NAME#v}" -t "$image:latest" .
           for p in amd64 arm64; do docker run --rm --pull always --platform "linux/$p" "$image:latest" python -c "import coffee_server.main, sklearn; print('ok')"; done
