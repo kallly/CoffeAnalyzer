@@ -43,7 +43,14 @@ jobs:
           sha256sum "$apk" | tee "$apk.sha256"
       - name: Publier
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" CoffeeAnalyzer-*.apk* --title "CoffeeAnalyzer $VERSION_NAME" --notes-file docs/notes-version.md --verify-tag
+        run: |
+          # La version existe déjà si le tag vient de la page « New release ».
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" CoffeeAnalyzer-*.apk* --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "CoffeeAnalyzer $VERSION_NAME" --notes-file docs/notes-version.md
+          else
+            gh release create "$GITHUB_REF_NAME" CoffeeAnalyzer-*.apk* --title "CoffeeAnalyzer $VERSION_NAME" --notes-file docs/notes-version.md --verify-tag
+          fi
 
   server:
     runs-on: ubuntu-latest
