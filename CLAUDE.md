@@ -16,6 +16,7 @@ Appli Android (Kotlin, Compose, Room) pour noter ses cafés, avec analyse locale
 - Tests (depuis `android/`) : `./gradlew -q :core:test` · `./gradlew -q :app:testDebugUnitTest --tests '*FlowTest'`
 - Serveur (depuis `server/`) : `uv venv .venv && uv pip install -r requirements.txt pytest httpx`, puis `.venv/bin/python -m pytest -q` (~1 min)
 - Images des écrans : `tools/captures.sh [test]` → `docs/captures/` (non versionné)
+- Visuels du README : `tools/readme-images.cjs` → `docs/images/` (après les captures)
 
 ## Règles
 1. **Vide = inconnu.** Une case vide n'a pas d'entrée ; jamais de 0, de « non » ou de valeur par défaut à la place. « Aucun » est une réponse explicite.
