@@ -36,10 +36,13 @@ import io.github.kallly.coffeeanalyzer.core.Criterion
 import io.github.kallly.coffeeanalyzer.core.Derived
 import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Library
+import io.github.kallly.coffeeanalyzer.core.Profile
 import io.github.kallly.coffeeanalyzer.core.Recipes
 import io.github.kallly.coffeeanalyzer.core.Stage
 import io.github.kallly.coffeeanalyzer.core.ValueType
 import io.github.kallly.coffeeanalyzer.data.PhotoStore
+import io.github.kallly.coffeeanalyzer.ui.beans.ProfileRadar
+import io.github.kallly.coffeeanalyzer.ui.beans.excludedText
 import io.github.kallly.coffeeanalyzer.ui.brew.beanDetail
 import io.github.kallly.coffeeanalyzer.ui.components.BottomBar
 import io.github.kallly.coffeeanalyzer.ui.components.CardBox
@@ -50,7 +53,6 @@ import io.github.kallly.coffeeanalyzer.ui.components.MenuRow
 import io.github.kallly.coffeeanalyzer.ui.components.PrimaryButton
 import io.github.kallly.coffeeanalyzer.ui.components.QuietButton
 import io.github.kallly.coffeeanalyzer.ui.components.Radar
-import io.github.kallly.coffeeanalyzer.ui.components.RadarBand
 import io.github.kallly.coffeeanalyzer.ui.components.RadarLegend
 import io.github.kallly.coffeeanalyzer.ui.components.RadarSeries
 import io.github.kallly.coffeeanalyzer.ui.components.RoundButton
@@ -75,7 +77,7 @@ class DetailActions(
 private val fullDay = DateTimeFormatter.ofPattern("EEE d MMM yyyy, H'\u00A0h\u00A0'mm", Locale.FRENCH)
 
 @Composable
-fun BrewDetailScreen(b: Brew, lib: Library, same: List<Brew>, a: DetailActions, photos: PhotoStore? = null) {
+fun BrewDetailScreen(b: Brew, lib: Library, same: List<Brew>, a: DetailActions, photos: PhotoStore? = null, habit: Profile? = null) {
     val p = LocalPalette.current
     val catalog = lib.catalog
     val type = catalog.type(b.typeId)
@@ -96,7 +98,11 @@ fun BrewDetailScreen(b: Brew, lib: Library, same: List<Brew>, a: DetailActions, 
                 }
                 Hint("Préparé avec : ${lib.machineName(b)}")
                 val tastes = catalog.radar.map { b.number(it.id) }
-                if (tastes.count { it != null } >= 3) Radar(catalog.radar.map { it.shortLabel }, listOf(RadarSeries("Ce café", tastes, p.actual, fill = true)))
+                if (tastes.count { it != null } >= 3) {
+                    // Zone = goût habituel de ce paquet sur cette cafetière, s'il y a assez de cafés.
+                    if (habit?.hasBand == true) ProfileRadar(habit, RadarSeries("Ce café", tastes, p.actual))
+                    else Radar(catalog.radar.map { it.shortLabel }, listOf(RadarSeries("Ce café", tastes, p.actual, fill = true)))
+                }
                 else catalog.radar.filter { it.id in b.values }.forEach { ValueRow(it.shortLabel, lib.value(it, b)) }
                 listOf("aromas", "defects", "redo").map(catalog::criterion).forEach { c -> lib.value(c, b)?.let { ValueRow(c.label, it) } }
                 val unknown = (listOf("rating") + catalog.taste.radar + listOf("aromas", "defects")).map(catalog::criterion).filter { it.id !in b.values }
@@ -146,6 +152,7 @@ fun CompareScreen(brews: List<Brew>, lib: Library, recipes: Recipes, onBack: () 
     val stable = tastes.isNotEmpty() && moved.isEmpty()
     val axes = lib.catalog.radar
     val few = list.size <= 3
+    val profile = remember(brews) { Profile(lib.catalog, list) }
     val colors = listOf(p.actual, p.target, p.third)
     val styles = listOf(SeriesStyle.SOLID, SeriesStyle.DASHED, SeriesStyle.DOTTED)
     fun day(b: Brew) = b.localTime.format(dayFormat)
@@ -164,10 +171,9 @@ fun CompareScreen(brews: List<Brew>, lib: Library, recipes: Recipes, onBack: () 
             if (tastes.isNotEmpty()) {
                 val rows = axes.map { c -> list.map { it.number(c.id) } }
                 val series = if (few) list.mapIndexed { i, b -> RadarSeries(day(b), rows.map { it[i] }, colors[i], styles[i]) }
-                else listOf(RadarSeries("Moyenne", rows.map { r -> r.filterNotNull().takeIf { it.isNotEmpty() }?.average() }, p.actual))
-                val band = if (few) null else RadarBand("Du plus bas au plus haut", rows.map { it.filterNotNull().minOrNull() }, rows.map { it.filterNotNull().maxOrNull() }, p.actual)
-                Radar(axes.map { it.shortLabel }, series, band = band)
-                RadarLegend(series, band)
+                else listOfNotNull(profile.best?.let { b -> RadarSeries("Le mieux noté, ${Format.number(b.number("rating")!!)}/10", axes.map { b.number(it.id) }, p.actual) })
+                if (few) { Radar(axes.map { it.shortLabel }, series); RadarLegend(series) } else ProfileRadar(profile, series.firstOrNull())
+                if (!few) excludedText(profile)?.let { Hint("$it.", Modifier.padding(top = 6.dp)) }
                 val gaps = axes.filter { c -> list.any { c.id !in it.values } }
                 if (gaps.isNotEmpty()) Hint("Pas noté à chaque fois : " + gaps.joinToString(", ") { it.shortLabel.lowercase(Locale.FRENCH) }, Modifier.padding(top = 6.dp))
             }

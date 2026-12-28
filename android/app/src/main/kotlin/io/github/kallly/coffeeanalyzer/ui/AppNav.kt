@@ -36,11 +36,13 @@ import io.github.kallly.coffeeanalyzer.AppContainer
 import io.github.kallly.coffeeanalyzer.core.Bean
 import io.github.kallly.coffeeanalyzer.core.Brew
 import io.github.kallly.coffeeanalyzer.core.Library
+import io.github.kallly.coffeeanalyzer.core.Profile
 import io.github.kallly.coffeeanalyzer.core.Recipes
 import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Grinder
 import io.github.kallly.coffeeanalyzer.data.AppSettings
 import io.github.kallly.coffeeanalyzer.data.Repository
+import io.github.kallly.coffeeanalyzer.ui.beans.BeanDetailScreen
 import io.github.kallly.coffeeanalyzer.ui.beans.BeanEditScreen
 import io.github.kallly.coffeeanalyzer.ui.beans.BeansScreen
 import io.github.kallly.coffeeanalyzer.ui.brew.BrewActions
@@ -77,6 +79,7 @@ import kotlinx.serialization.Serializable
 object Routes {
     @Serializable object Home
     @Serializable object Beans
+    @Serializable data class BeanDetail(val id: String)
     @Serializable data class BeanEdit(val id: String? = null)
     @Serializable data class BrewEdit(val id: String)
     @Serializable object History
@@ -137,6 +140,7 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
     val lib = remember(list, grinders, beans, format) { Library(c.catalog, list, grinders, beans, format) }
     val recipes = remember(grinders, s.tolerances) { Recipes(c.catalog, grinders, s.tolerances) }
     val files = rememberFileActions(c)
+    val again: (Brew) -> Unit = { b -> list.firstOrNull { it.id == b.machineId }?.let { m -> c.scope.launch { nav.navigate(Routes.BrewEdit(c.repository.startBrew(m, b).id)) { popUpTo<Routes.Home>() } } } }
     var sharing by remember { mutableStateOf<List<Brew>?>(null) }
     sharing?.let { sel ->
         AppSheet({ sharing = null }) { SharePanel(sel.size, sel.sumOf { it.photos.size }, { files.share(sel, it); sharing = null }) { files.zip(sel); sharing = null } }
@@ -157,10 +161,10 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
                     b, lib, same,
                     DetailActions(
                         back, { sharing = listOf(b) }, { nav.navigate(Routes.BrewEdit(id)) },
-                        { list.firstOrNull { it.id == b.machineId }?.let { m -> c.scope.launch { nav.navigate(Routes.BrewEdit(c.repository.startBrew(m, b).id)) { popUpTo<Routes.Home>() } } } },
+                        { again(b) },
                         { back(); c.scope.launch { c.repository.deleteBrew(id) } }, { nav.navigate(Routes.Compare(it)) },
                     ),
-                    c.photos,
+                    c.photos, remember(brews, b) { Profile(c.catalog, brews.filter { it.machineId == b.machineId && it.beanId != null && it.beanId == b.beanId }) },
                 )
             }
         }
@@ -187,8 +191,14 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
         }
         composable<Routes.Beans> {
             Column {
-                BeansScreen(beans, brews.filter { !it.isDraft }.groupingBy { it.beanId.orEmpty() }.eachCount(), format, System.currentTimeMillis(), { nav.navigate(Routes.BeanEdit(it)) }, Modifier.weight(1f), c.photos)
+                BeansScreen(beans, brews.filter { !it.isDraft }.groupingBy { it.beanId.orEmpty() }.eachCount(), format, System.currentTimeMillis(), { nav.navigate(if (it == null) Routes.BeanEdit() else Routes.BeanDetail(it)) }, Modifier.weight(1f), c.photos)
                 TabBar(Tab.BEANS, tab)
+            }
+        }
+        composable<Routes.BeanDetail> { e ->
+            val id = e.toRoute<Routes.BeanDetail>().id
+            beans.firstOrNull { it.id == id }?.let { bean ->
+                BeanDetailScreen(bean, brews, lib, System.currentTimeMillis(), back, { nav.navigate(Routes.BeanEdit(id)) }, { nav.navigate(Routes.BrewDetail(it)) }, again, c.photos)
             }
         }
         composable<Routes.BeanEdit> { e ->

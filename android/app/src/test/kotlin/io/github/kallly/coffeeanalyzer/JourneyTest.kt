@@ -83,5 +83,10 @@ class JourneyTest {
         tap("Historique"); waitText("Tous les cafés"); tap("Brésil")
         waitText("Préparation"); tap("Refaire ce café"); waitDesc("Dose de café, 16,5 g")
         assertEquals(first.id, runBlocking { container.repository.brews.first() }.first { it.isDraft && it.id != second.id }.carriedFrom)
+
+        // Paquet : son goût d'après les cafés terminés seulement.
+        rule.onNodeWithContentDescription("Retour").performClick()
+        tap("Mes cafés"); tap("Brésil")
+        waitText("D'après 1 café")
     }
 }

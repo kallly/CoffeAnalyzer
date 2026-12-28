@@ -25,5 +25,8 @@ catalog/*.json,*.md ──► android/core (Catalog, BrewForm, Format, Derived, 
 - Restauration = fusion : ajoute ce qui manque, garde le plus récent, n'efface rien. Le fichier est vérifié avant toute écriture (types connus, noms de photos stricts).
 - Les réglages (DataStore) sont partagés par tous les tests d'un même processus : les réinitialiser si le test en dépend.
 
+## Goût habituel
+`Profile` : zone du 10e au 90e centile par goût, dès 3 cafés. Dès 5 cafés, un goût trop loin de la médiane (3,5 écarts médians, plancher à 2 points) est ignoré ; deux goûts anormaux écartent le café, sauf si plus d'un quart est concerné. Lait et sucre à part, une cafetière à la fois. Le trait est le café le mieux noté.
+
 ## Chronomètre
 Stocke l'heure de départ, pas un compteur : il reste juste si l'appli est tuée.

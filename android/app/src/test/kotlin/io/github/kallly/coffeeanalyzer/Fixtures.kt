@@ -68,4 +68,12 @@ object Fixtures {
     val sameC = shotOf("s3", 24, 8, 93, 28, 37, 2, 3, 3, 4, 4, null, 7.5, "chocolate,nutty")
     val history = listOf(espressoDone, chemexDone, mokaDone, sameC, sameB, sameA,
         chemexDone.copy(id = "c9", startedAt = LocalDateTime.of(2026, 11, 29, 10, 4).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), values = chemexDone.values + values(Origin.ENTERED, "grind" to 45, "rating" to 8, "aromas" to "fruity,fruity.berry,floral")))
+
+    /** Un paquet bien connu : 7 expressos, dont un raté, et un Chemex. */
+    val wellKnown = listOf(
+        sameA, sameB, sameC,
+        shotOf("w1", 10, 8, 93, 27, 36, 2, 3, 4, 4, 4, 3, 7.0, "chocolate,nutty"), shotOf("w2", 12, 8, 93, 29, 36, 2, 2, 3, 5, 4, 4, 8.5, "chocolate,sweet"),
+        shotOf("w3", 14, 8, 92, 28, 37, 1, 3, 3, 4, 3, 3, 7.0, "nutty"), shotOf("w4", 15, 8, 98, 14, 60, 5, 0, 0, 0, 1, 0, 2.0, "vegetal"),
+        chemexDone.copy(id = "w5", beanId = "b2"),
+    )
 }

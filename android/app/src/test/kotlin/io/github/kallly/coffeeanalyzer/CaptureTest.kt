@@ -20,6 +20,7 @@ import io.github.kallly.coffeeanalyzer.core.Catalog
 import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Library
 import io.github.kallly.coffeeanalyzer.core.Machine
+import io.github.kallly.coffeeanalyzer.core.Profile
 import io.github.kallly.coffeeanalyzer.core.Recipes
 import io.github.kallly.coffeeanalyzer.core.TextExport
 import io.github.kallly.coffeeanalyzer.data.AppSettings
@@ -28,6 +29,7 @@ import io.github.kallly.coffeeanalyzer.data.ThemeChoice
 import io.github.kallly.coffeeanalyzer.data.TimerState
 import io.github.kallly.coffeeanalyzer.ui.Tab
 import io.github.kallly.coffeeanalyzer.ui.TabBar
+import io.github.kallly.coffeeanalyzer.ui.beans.BeanDetailScreen
 import io.github.kallly.coffeeanalyzer.ui.beans.BeanEditScreen
 import io.github.kallly.coffeeanalyzer.ui.beans.BeansScreen
 import io.github.kallly.coffeeanalyzer.ui.brew.BeanPanel
@@ -141,6 +143,13 @@ class CaptureTest {
     @Test @Config(qualifiers = "+h1350dp") fun compare() = shot("comparaison") { CompareScreen(same, lib, recipes, {}, {}) {} }
     @Test fun compareNight() = shot("comparaison-nuit", ThemeChoice.NUIT) { CompareScreen(same, lib, recipes, {}, {}) {} }
     @Test @Config(qualifiers = "+h1350dp") fun compareMany() = shot("comparaison-groupe") { CompareScreen(f.history.filter { it.machineId == "m2" && it.id != "e0" } + f.sameA.copy(id = "s4", startedAt = f.at(25)), lib, recipes, {}, {}) {} }
+    @Composable
+    private fun BeanPage(brews: List<Brew> = f.wellKnown) = BeanDetailScreen(f.beans[1], brews, lib, f.at(28), {}, {}, {}, {})
+    @Test @Config(qualifiers = "+h1650dp") fun beanDetail() = shot("paquet") { BeanPage() }
+    @Test fun beanDetailNight() = shot("paquet-nuit", ThemeChoice.NUIT) { BeanPage() }
+    @Test @Config(fontScale = 1.5f) fun beanDetailLarge() = shot("paquet-grande-police") { BeanPage() }
+    @Test fun beanDetailFew() = shot("paquet-debut") { BeanPage(listOf(f.sameA)) }
+    @Test fun detailHabit() = shot("fiche-cafe-habitude") { BrewDetailScreen(f.sameB, lib, emptyList(), DetailActions(), habit = Profile(Catalog.default, f.wellKnown.filter { it.machineId == "m2" })) }
     @Test fun share() = sheet("envoi") { SharePanel(2, 3, {}) {} }
     @Test fun exportText() = File("../../docs/captures/exemple-export.txt").apply { parentFile!!.mkdirs() }.writeText(TextExport(lib).brews(same.take(2)))
 
