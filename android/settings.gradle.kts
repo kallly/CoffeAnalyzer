@@ -1,12 +1,12 @@
 pluginManagement {
-    repositories { google(); mavenCentral(); gradlePluginPortal() }
+    // Miroir public de Maven Central hébergé par Google, en premier : Maven Central limite le débit (erreur 429), surtout en CI.
+    repositories { google(); maven("https://maven-central.storage-download.googleapis.com/maven2/"); mavenCentral(); gradlePluginPortal() }
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        // Maven Central limite le téléchargement des gros fichiers de Robolectric (erreur 429) : miroir public de Google.
-        maven("https://maven-central.storage-download.googleapis.com/maven2/") { content { includeGroupAndSubgroups("org.robolectric") } }
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
     }
 }
