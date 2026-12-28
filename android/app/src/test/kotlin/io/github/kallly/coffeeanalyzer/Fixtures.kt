@@ -76,4 +76,20 @@ object Fixtures {
         shotOf("w3", 14, 8, 92, 28, 37, 1, 3, 3, 4, 3, 3, 7.0, "nutty"), shotOf("w4", 15, 8, 98, 14, 60, 5, 0, 0, 0, 1, 0, 2.0, "vegetal"),
         chemexDone.copy(id = "w5", beanId = "b2"),
     )
+
+    /** 34 expressos simulés : mouture grossière = moins amer, plus acide ; plus de dose = plus de corps. */
+    val simulated: List<Brew> = kotlin.random.Random(7).let { r ->
+        fun t(x: Double) = Math.round(x + r.nextDouble(-.5, .5)).toInt().coerceIn(0, 5)
+        List(34) { i ->
+            // Un café sur six refait le précédent à l'identique.
+            val k = if (i % 6 == 5) i - 1 else i
+            val q = kotlin.random.Random(k); val grind = q.nextInt(8, 19); val dose = 15 + q.nextInt(0, 9) * .5; val temp = 90 + r.nextInt(0, 7)
+            val bean = if (q.nextBoolean()) "b2" else "b1"; val light = bean == "b1"
+            val bitter = t(5.0 - .33 * (grind - 8)); val acid = t(.6 + .27 * (grind - 8) + if (light) 1 else 0); val body = t(1.4 + .62 * (dose - 15)); val sweet = t(4.4 - Math.abs(grind - 13) * .5)
+            Brew("z$i", "m2", "espresso", bean, grinderId = "g", startedAt = at(1, 8) + i * 68_000_000L, finishedAt = at(1, 8) + i * 68_000_000L,
+                values = values(Origin.ENTERED, "grind" to grind, "dose" to dose, "basket" to "double", "tamp" to "normal", "temp_read" to temp, "time_total" to 36 - grind + r.nextInt(0, 5), "yield" to 36 + r.nextInt(0, 3),
+                    "acidity" to acid, "bitterness" to bitter, "body" to body, "sweetness" to sweet, "aroma" to t(3.4), "finish" to t(3.0), "rating" to (4 + sweet * .8 + (if (bitter > 3) -1 else 0) + r.nextInt(0, 2)),
+                    "aromas" to if (light) "fruity,floral" else "chocolate,nutty"))
+        }
+    }
 }

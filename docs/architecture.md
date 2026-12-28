@@ -28,5 +28,12 @@ catalog/*.json,*.md ──► android/core (Catalog, BrewForm, Format, Derived, 
 ## Goût habituel
 `Profile` : zone du 10e au 90e centile par goût, dès 3 cafés. Dès 5 cafés, un goût trop loin de la médiane (3,5 écarts médians, plancher à 2 points) est ignoré ; deux goûts anormaux écartent le café, sauf si plus d'un quart est concerné. Lait et sucre à part, une cafetière à la fois. Le trait est le café le mieux noté.
 
+## Analyse locale (`Analysis`)
+Une cafetière à la fois, noir et lait séparés. Hors du fil principal pour les leviers.
+- **Goût cherché** : écart moyen au radar, plus arômes manquants, défauts et note. La recette est celle d'un vrai café, jamais une moyenne de réglages. Zone = cafés presque aussi proches.
+- **Leviers** : régression à paquet égal, test par permutation dans chaque paquet, correction Benjamini-Hochberg à 5 %. Il faut 8 cafés, et un effet supérieur à l'écart entre cafés identiques. Une mesure qui suit un réglage retenu est écartée.
+- **Régularité** : écart moyen entre cafés identiques (`Recipes`).
+Toute conclusion affiche sa confiance et le nombre de cafés. `AnalysisTest` vérifie sur données simulées que les vrais effets ressortent et que le hasard ne donne rien : à garder vert.
+
 ## Chronomètre
 Stocke l'heure de départ, pas un compteur : il reste juste si l'appli est tuée.

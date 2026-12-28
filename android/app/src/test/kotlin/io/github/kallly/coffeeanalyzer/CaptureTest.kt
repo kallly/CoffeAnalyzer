@@ -29,6 +29,9 @@ import io.github.kallly.coffeeanalyzer.data.ThemeChoice
 import io.github.kallly.coffeeanalyzer.data.TimerState
 import io.github.kallly.coffeeanalyzer.ui.Tab
 import io.github.kallly.coffeeanalyzer.ui.TabBar
+import io.github.kallly.coffeeanalyzer.ui.analysis.AnalysisActions
+import io.github.kallly.coffeeanalyzer.ui.analysis.AnalysisScreen
+import io.github.kallly.coffeeanalyzer.ui.analysis.AnalysisTab
 import io.github.kallly.coffeeanalyzer.ui.beans.BeanDetailScreen
 import io.github.kallly.coffeeanalyzer.ui.beans.BeanEditScreen
 import io.github.kallly.coffeeanalyzer.ui.beans.BeansScreen
@@ -150,6 +153,16 @@ class CaptureTest {
     @Test @Config(fontScale = 1.5f) fun beanDetailLarge() = shot("paquet-grande-police") { BeanPage() }
     @Test fun beanDetailFew() = shot("paquet-debut") { BeanPage(listOf(f.sameA)) }
     @Test fun detailHabit() = shot("fiche-cafe-habitude") { BrewDetailScreen(f.sameB, lib, emptyList(), DetailActions(), habit = Profile(Catalog.default, f.wellKnown.filter { it.machineId == "m2" })) }
+    @Composable
+    private fun Ana(tab: AnalysisTab, brews: List<Brew> = f.simulated) = Column { AnalysisScreen(lib, recipes, brews, AnalysisActions(), Modifier.weight(1f), tab, Dispatchers.Unconfined); TabBar(Tab.ANALYSIS) {} }
+    @Test @Config(qualifiers = "+h1750dp") fun analysisGoal() = shot("analyse-gout") { Ana(AnalysisTab.GOAL) }
+    @Test fun analysisGoalNight() = shot("analyse-gout-nuit", ThemeChoice.NUIT) { Ana(AnalysisTab.GOAL) }
+    @Test @Config(fontScale = 1.5f, qualifiers = "+h1500dp") fun analysisGoalLarge() = shot("analyse-gout-grande-police") { Ana(AnalysisTab.GOAL) }
+    @Test @Config(qualifiers = "+h1400dp") fun analysisLevers() = shot("analyse-leviers") { Ana(AnalysisTab.LEVERS) }
+    @Test fun analysisLeversNight() = shot("analyse-leviers-nuit", ThemeChoice.NUIT) { Ana(AnalysisTab.LEVERS) }
+    @Test @Config(qualifiers = "+h1100dp") fun analysisRegular() = shot("analyse-regularite") { Ana(AnalysisTab.REGULAR) }
+    @Test fun analysisFew() = shot("analyse-debut") { Ana(AnalysisTab.LEVERS, listOf(f.sameA, f.sameB, f.sameC)) }
+    @Test fun analysisEmpty() = shot("analyse-vide") { Ana(AnalysisTab.GOAL, emptyList()) }
     @Test fun share() = sheet("envoi") { SharePanel(2, 3, {}) {} }
     @Test fun exportText() = File("../../docs/captures/exemple-export.txt").apply { parentFile!!.mkdirs() }.writeText(TextExport(lib).brews(same.take(2)))
 

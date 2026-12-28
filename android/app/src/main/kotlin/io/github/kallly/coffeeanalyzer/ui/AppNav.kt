@@ -42,6 +42,8 @@ import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Grinder
 import io.github.kallly.coffeeanalyzer.data.AppSettings
 import io.github.kallly.coffeeanalyzer.data.Repository
+import io.github.kallly.coffeeanalyzer.ui.analysis.AnalysisActions
+import io.github.kallly.coffeeanalyzer.ui.analysis.AnalysisScreen
 import io.github.kallly.coffeeanalyzer.ui.beans.BeanDetailScreen
 import io.github.kallly.coffeeanalyzer.ui.beans.BeanEditScreen
 import io.github.kallly.coffeeanalyzer.ui.beans.BeansScreen
@@ -84,6 +86,7 @@ object Routes {
     @Serializable data class BrewEdit(val id: String)
     @Serializable object History
     @Serializable data class BrewDetail(val id: String)
+    @Serializable object Analysis
     @Serializable data class Compare(val ids: List<String>)
     @Serializable object Settings
     @Serializable object MachineTypes
@@ -95,7 +98,7 @@ object Routes {
 }
 
 enum class Tab(val label: String, val icon: ImageVector, val route: Any) {
-    HOME("Accueil", Icons.Home, Routes.Home), HISTORY("Historique", Icons.History, Routes.History), BEANS("Mes cafés", Icons.Bag, Routes.Beans)
+    HOME("Accueil", Icons.Home, Routes.Home), HISTORY("Historique", Icons.History, Routes.History), ANALYSIS("Analyse", Icons.Analysis, Routes.Analysis), BEANS("Mes cafés", Icons.Bag, Routes.Beans)
 }
 
 @Composable
@@ -151,6 +154,12 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
             Column {
                 HistoryScreen(HistoryUi(lib, brews, recipes), HistoryActions({ nav.navigate(Routes.BrewDetail(it)) }, { nav.navigate(Routes.Compare(it)) }, { sharing = it }), Modifier.weight(1f), c.photos)
                 TabBar(Tab.HISTORY, tab)
+            }
+        }
+        composable<Routes.Analysis> {
+            Column {
+                AnalysisScreen(lib, recipes, brews, AnalysisActions(again, { nav.navigate(Routes.BrewDetail(it)) }, { nav.navigate(Routes.Compare(it)) }), Modifier.weight(1f))
+                TabBar(Tab.ANALYSIS, tab)
             }
         }
         composable<Routes.BrewDetail> { e ->
