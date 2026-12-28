@@ -16,6 +16,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import io.github.kallly.coffeeanalyzer.core.Brew
+import io.github.kallly.coffeeanalyzer.core.Entry
+import io.github.kallly.coffeeanalyzer.core.Machine
 import io.github.kallly.coffeeanalyzer.core.Origin
 import io.github.kallly.coffeeanalyzer.data.AppSettings
 import io.github.kallly.coffeeanalyzer.data.CoffeeDatabase
@@ -88,5 +91,33 @@ class JourneyTest {
         rule.onNodeWithContentDescription("Retour").performClick()
         tap("Mes cafés"); tap("Brésil")
         waitText("D'après 1 café")
+    }
+
+    @Test fun `masquer la preinfusion, meme avec un cafe en cours`() {
+        val chemex = Machine("c", "chemex", "Chemex")
+        runBlocking {
+            container.settings.update { AppSettings(onboarded = true) }
+            container.repository.save(chemex)
+            container.repository.save(Brew("old", "c", "chemex", values = mapOf("dose" to Entry("30"), "bloom" to Entry("yes"), "bloom_time" to Entry("40")), startedAt = 1, finishedAt = 2))
+            container.repository.startBrew(chemex)
+        }
+        rule.setContent {
+            val s by container.settings.flow.collectAsState(null)
+            s?.let { CoffeeTheme(it.theme) { AppNav(container, it) } }
+        }
+        tap("Reprendre"); waitText("Préinfusion"); rule.onNodeWithContentDescription("Retour").performClick()
+        waitDesc("Réglages"); rule.onNodeWithContentDescription("Réglages").performClick()
+        waitText("Questions affichées"); rule.onNodeWithText("Questions affichées").performScrollTo().performClick()
+        waitText("Préinfusion"); rule.onNodeWithText("Préinfusion").performScrollTo().performClick()
+        rule.waitUntil(5000) { runBlocking { container.repository.machines.first() }.single().hidden == setOf("bloom", "bloom_water", "bloom_time") }
+        rule.onNodeWithContentDescription("Retour").performClick()
+        waitText("1 masquée"); rule.onNodeWithContentDescription("Retour").performClick()
+
+        tap("Reprendre"); waitDesc("Dose de café, 30 g")
+        assertEquals(0, rule.onAllNodesWithText("Préinfusion").fetchSemanticsNodes().size)
+        tap("Continuer"); tap("Continuer"); tap("Terminer"); tap("Ajouter à l'historique"); waitText("Derniers cafés")
+        val (old, new) = runBlocking { container.repository.brews.first() }.sortedBy { it.startedAt }
+        assertEquals(setOf("dose"), new.values.keys)
+        assertEquals("40", old.text("bloom_time"))
     }
 }

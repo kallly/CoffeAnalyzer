@@ -33,7 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.github.kallly.coffeeanalyzer.core.BrewForm
+import io.github.kallly.coffeeanalyzer.core.Questions
 import io.github.kallly.coffeeanalyzer.core.Catalog
 import io.github.kallly.coffeeanalyzer.core.Criterion
 import io.github.kallly.coffeeanalyzer.core.Entry
@@ -237,7 +237,7 @@ fun MachineEditScreen(initial: Machine, isNew: Boolean, grinders: List<Grinder>,
     val type = catalog.type(initial.typeId)
     var m by remember(initial.id) { mutableStateOf(initial) }
     var showCriteria by rememberSaveable { mutableStateOf(false) }
-    val form = remember { BrewForm(catalog) }
+    val questions = remember { Questions(catalog) }
     Screen(if (isNew) "Nouvelle cafetière" else initial.name, onBack, { BottomBar { Box(Modifier.weight(1f)); PrimaryButton("Enregistrer", { onSave(m) }, enabled = m.name.isNotBlank()) } }, subtitle = type.label.takeIf { it != initial.name }) {
         AppTextField(m.name, { m = m.copy(name = it) }, "Nom")
         type.options.forEach { o -> NumberTile(o.label, (m.options[o.id] ?: o.start).toDouble(), o.min.toDouble(), o.max.toDouble(), 1.0, format, unit = o.unit) { v -> m = m.copy(options = m.options + (o.id to v.roundToInt())) } }
@@ -250,14 +250,13 @@ fun MachineEditScreen(initial: Machine, isNew: Boolean, grinders: List<Grinder>,
         if (type.capabilities.isNotEmpty()) { SectionTitle("Que peux-tu régler ou lire ?"); CapabilityCard(m, type) { m = it } }
         if (!isNew) CardBox(Modifier.fillMaxWidth()) { MenuRow("Conseils de préparation", if (m.tips == null) "Conseils d'origine" else "Personnalisés", { onTips(m) }) }
         CardBox(Modifier.fillMaxWidth()) {
-            MenuRow("Cases affichées", if (m.hidden.isEmpty()) "Toutes les cases utiles" else "${m.hidden.size} masquée" + if (m.hidden.size > 1) "s" else "", { showCriteria = !showCriteria }) { AppIcon(if (showCriteria) Icons.Up else Icons.Down, null) }
+            val hidden = questions.hiddenCount(listOf(m))
+            MenuRow("Questions affichées", hiddenSummary(hidden), { showCriteria = !showCriteria }) { AppIcon(if (showCriteria) Icons.Up else Icons.Down, null) }
             if (showCriteria) {
-                Hint("Masquer une case n'efface pas ce qui a déjà été noté.", Modifier.padding(bottom = 4.dp))
-                form.configurable(m).forEach { f ->
-                    val on = f.id !in m.hidden
-                    Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Switch) { m = m.copy(hidden = if (on) m.hidden + f.id else m.hidden - f.id) }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(f.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Switch(on, null)
-                    }
+                Hint("Pour cette cafetière seulement. Masquer n'efface pas ce qui a déjà été noté.", Modifier.padding(bottom = 4.dp))
+                questions.list(listOf(m)).groupBy { it.part }.forEach { (part, l) ->
+                    Text(part.label, Modifier.padding(top = 12.dp, bottom = 2.dp), style = MaterialTheme.typography.titleSmall)
+                    l.forEach { q -> QuestionRow(q.label, null, questions.shown(m, q) == true) { on -> m = questions.show(m, q, on) } }
                 }
             }
         }
@@ -266,6 +265,45 @@ fun MachineEditScreen(initial: Machine, isNew: Boolean, grinders: List<Grinder>,
             Hint("Ses cafés restent dans l'historique.", Modifier.padding(start = 12.dp))
         }
     }
+}
+
+fun hiddenSummary(n: Int) = when (n) { 0 -> "Toutes"; 1 -> "1 masquée"; else -> "$n masquées" }
+
+@Composable
+private fun QuestionRow(label: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) =
+    Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = if (on) LocalPalette.current.ink else LocalPalette.current.muted)
+            detail?.let { Hint(it) }
+        }
+        Switch(on, null)
+    }
+
+/** Masquer une question sur toutes les cafetières d'un coup. */
+@Composable
+fun QuestionsScreen(machines: List<Machine>, onSave: (List<Machine>) -> Unit, onBack: () -> Unit) = Screen("Questions affichées", onBack) {
+    val questions = remember { Questions(Catalog.default) }
+    // État local : des appuis rapides ne dépendent pas de l'aller-retour vers le stockage.
+    var now by remember { mutableStateOf(machines.filter { !it.archived }) }
+    fun change(f: (Machine) -> Machine) { val new = now.map(f); onSave(new.filter { it !in now }); now = new }
+    Hint("Enlève ce que tu ne veux pas noter. Une question masquée n'apparaît plus et reste vide, sans fausser l'analyse. Ce que tu as déjà noté est gardé.")
+    if (now.isEmpty()) { Hint("Ajoute d'abord une cafetière."); return@Screen }
+    questions.list(now).groupBy { it.part }.forEach { (part, l) ->
+        SectionTitle(part.label)
+        CardBox(Modifier.fillMaxWidth()) {
+            l.forEach { q ->
+                val state = now.mapNotNull { m -> questions.shown(m, q)?.let { m.name to it } }
+                val off = state.filter { !it.second }
+                QuestionRow(q.label, when {
+                    off.isNotEmpty() && off.size < state.size -> "Masquée pour : ${off.joinToString(", ") { it.first }}"
+                    state.size < now.size -> state.joinToString(", ") { it.first }
+                    else -> null
+                }, off.size < state.size) { on -> change { questions.show(it, q, on) } }
+            }
+        }
+    }
+    if (questions.hiddenCount(now) > 0) QuietButton("Tout réafficher", { change { it.copy(hidden = emptySet()) } })
+    if (now.size > 1) Hint("Pour une seule cafetière, ouvre-la dans les réglages.")
 }
 
 @Composable

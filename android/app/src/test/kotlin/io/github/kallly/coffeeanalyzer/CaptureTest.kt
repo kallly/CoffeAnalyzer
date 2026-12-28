@@ -118,6 +118,14 @@ class CaptureTest {
     @Test @Config(qualifiers = "+h1300dp") fun machineEdit() = shot("cafetiere-expresso") { MachineEditScreen(f.espresso, false, listOf(f.grinder), format, {}, {}, {}) }
     @Test @Config(qualifiers = "+h1500dp") fun grinderEdit() = shot("moulin") { GrinderEditScreen(f.grinder, false, format, {}, {}) }
     @Test @Config(qualifiers = "+h1450dp") fun settings() = shot("reglages") { SettingsScreen(AppSettings(), f.machines, listOf(f.grinder), SettingsActions(), 12) }
+    private val someHidden get() = io.github.kallly.coffeeanalyzer.core.Questions(Catalog.default).let { q ->
+        f.machines.map { m -> q.list(f.machines).filter { it.label in setOf("Préinfusion", "Type d'eau", "Défauts") || it.label == "Écoulement" && m.typeId == "chemex" }.fold(m) { x, y -> q.show(x, y, false) } }
+    }
+    private fun QuestionShot(name: String, theme: ThemeChoice = ThemeChoice.CARNET) = shot(name, theme) { io.github.kallly.coffeeanalyzer.ui.equipment.QuestionsScreen(someHidden, {}, {}) }
+    @Test @Config(qualifiers = "+h3100dp") fun questions() = QuestionShot("questions")
+    @Test fun questionsNight() = QuestionShot("questions-nuit", ThemeChoice.NUIT)
+    @Test @Config(fontScale = 1.5f) fun questionsLarge() = QuestionShot("questions-grande-police")
+    @Test @Config(qualifiers = "+h1500dp") fun settingsHidden() = shot("reglages-questions") { SettingsScreen(AppSettings(), someHidden, listOf(f.grinder), SettingsActions(), 12) }
     @Test fun tolerances() = shot("tolerances") { TolerancesScreen(emptyMap(), format, {}, {}) }
 
     private val lib = Library(Catalog.default, f.machines, listOf(f.grinder), f.beans, format)

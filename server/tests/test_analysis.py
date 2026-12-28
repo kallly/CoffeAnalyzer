@@ -60,6 +60,12 @@ def test_cases_vides_restent_vides():
         assert set(r["changes"]) <= set(base["values"])
 
 
+def test_question_masquee_jamais_proposee():
+    s = study_of(simulate(), hidden=["grind"])
+    recipes = perfect(s, {"bitterness": 1, "acidity": 4, "body": 4}, [], None)["recipes"]
+    assert recipes and all("grind" not in r["changes"] for r in recipes)
+
+
 def test_cafe_parfait(study):
     r = perfect(study, {"bitterness": 1, "acidity": 4, "body": 4, "sweetness": 2, "aroma": 3, "finish": 3}, ["fruity"], "a")
     best = r["recipes"][0]

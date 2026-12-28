@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,8 +47,10 @@ data class BrewUi(
     val format = Format(catalog, settings.grindTerms.ifEmpty { catalog.grindTerms })
     val tips: String = machine.tips ?: catalog.tips.getValue(type.id)
     fun fields(stage: Stage): List<FormField> = form.visible(machine, stage, brew.values)
+    /** La personne veut-elle voir cette question ? */
+    fun asks(id: String) = id !in machine.hidden
     val missing: List<FormField> = form.missing(machine, brew.values)
-    val missingTaste = (catalog.taste.radar + listOf("rating", "aromas", "defects", "redo")).map(catalog::criterion).filter { it.id !in brew.values }
+    val missingTaste = catalog.tasteCriteria.filter { it.id !in brew.values && asks(it.id) }
     /** Durées où le chronomètre peut écrire. */
     val timerTargets: List<FormField> = fields(Stage.DURING).filter { it.criterion.timer } + fields(Stage.PREP).filter { it.id == "bloom_time" }
     val hasCarried = brew.values.values.any { it.origin == Origin.CARRIED }
@@ -71,7 +74,8 @@ class BrewViewModel(private val c: AppContainer, private val brewId: String) : V
         viewModelScope.launch {
             val b = c.repository.brew(brewId) ?: return@launch
             previous.value = b.carriedFrom?.let { c.repository.brew(it) }
-            brew.value = b
+            val machine = c.repository.machines.first().firstOrNull { it.id == b.machineId }
+            brew.value = if (b.isDraft && machine != null) b.copy(values = c.form.dropHidden(machine, b.values)) else b
         }
     }
 

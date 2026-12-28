@@ -38,6 +38,7 @@ import io.github.kallly.coffeeanalyzer.core.Bean
 import io.github.kallly.coffeeanalyzer.core.Brew
 import io.github.kallly.coffeeanalyzer.core.Library
 import io.github.kallly.coffeeanalyzer.core.Profile
+import io.github.kallly.coffeeanalyzer.core.Questions
 import io.github.kallly.coffeeanalyzer.core.Recipes
 import io.github.kallly.coffeeanalyzer.core.Trial
 import io.github.kallly.coffeeanalyzer.core.Format
@@ -58,6 +59,7 @@ import io.github.kallly.coffeeanalyzer.ui.equipment.GrinderEditScreen
 import io.github.kallly.coffeeanalyzer.ui.equipment.MachineEditScreen
 import io.github.kallly.coffeeanalyzer.ui.equipment.MachineTypeScreen
 import io.github.kallly.coffeeanalyzer.ui.equipment.OnboardingScreen
+import io.github.kallly.coffeeanalyzer.ui.equipment.QuestionsScreen
 import io.github.kallly.coffeeanalyzer.ui.equipment.TipsEditScreen
 import io.github.kallly.coffeeanalyzer.ui.equipment.newMachine
 import io.github.kallly.coffeeanalyzer.ui.components.AppSheet
@@ -103,6 +105,7 @@ object Routes {
     @Serializable object GrindTerms
     @Serializable object Tolerances
     @Serializable object Server
+    @Serializable object Questions
 }
 
 enum class Tab(val label: String, val icon: ImageVector, val route: Any) {
@@ -250,7 +253,7 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
                 SettingsActions(
                     back, { t -> c.scope.launch { c.settings.update { it.copy(theme = t) } } }, { nav.navigate(Routes.MachineEdit(it)) },
                     { nav.navigate(Routes.MachineTypes) }, { nav.navigate(Routes.GrinderEdit(it)) }, { nav.navigate(Routes.GrindTerms) }, { nav.navigate(Routes.Tolerances) },
-                    files.csv, files.backup, files.restore, { nav.navigate(Routes.Delete) }, { nav.navigate(Routes.Server) },
+                    files.csv, files.backup, files.restore, { nav.navigate(Routes.Delete) }, { nav.navigate(Routes.Server) }, { nav.navigate(Routes.Questions) },
                 ),
                 brews.count { !it.isDraft }, serverSummary(server, serverStatus),
             )
@@ -258,7 +261,7 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
         composable<Routes.MachineTypes> { MachineTypeScreen({ t -> nav.navigate(Routes.MachineEdit(type = t.id)) { popUpTo<Routes.MachineTypes> { inclusive = true } } }, back) }
         composable<Routes.MachineEdit> { e ->
             val r = e.toRoute<Routes.MachineEdit>()
-            val machine = list.firstOrNull { it.id == r.id } ?: remember(r) { newMachine(c.catalog.type(r.type ?: c.catalog.machineTypes.first().id)) }
+            val machine = list.firstOrNull { it.id == r.id } ?: remember(r) { Questions(c.catalog).inherit(newMachine(c.catalog.type(r.type ?: c.catalog.machineTypes.first().id)), list.filter { !it.archived }) }
             MachineEditScreen(machine, r.id == null, grinders, format, { m -> c.scope.launch { c.repository.save(m) }; back() }, { m -> c.scope.launch { c.repository.save(m); nav.navigate(Routes.TipsEdit(m.id)) } }, back)
         }
         composable<Routes.TipsEdit> { e ->
@@ -274,6 +277,7 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
         composable<Routes.Server> {
             ServerScreen(server, serverStatus, ServerActions(back, c.server::test, c.server::save) { c.scope.launch { runCatching { c.server.sync() } } })
         }
+        composable<Routes.Questions> { QuestionsScreen(list, { l -> c.scope.launch { l.forEach { c.repository.save(it) } } }, back) }
         composable<Routes.GrindTerms> { GrindTermsScreen(s.grindTerms, { t -> c.scope.launch { c.settings.update { it.copy(grindTerms = t) } } }, back) }
         composable<Routes.Tolerances> { TolerancesScreen(s.tolerances, format, { t -> c.scope.launch { c.settings.update { it.copy(tolerances = t) } } }, back) }
     }

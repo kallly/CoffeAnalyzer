@@ -256,28 +256,34 @@ private fun CupStage(ui: BrewUi, ctx: TileContext, actions: BrewActions, photos:
     val taste = ui.catalog.taste
     PhotoRow(ui.brew.photos, photos, actions.addPhoto, actions.removePhoto)
     TileGrid(ui.fields(Stage.CUP), v, ctx, actions.set)
-    CardBox(Modifier.fillMaxWidth()) {
+    val radar = ui.catalog.radar.filter { ui.asks(it.id) }
+    if (radar.isNotEmpty()) CardBox(Modifier.fillMaxWidth()) {
         Text("Intensités", style = MaterialTheme.typography.titleLarge)
         Hint("0 = absent, 5 = très fort", Modifier.padding(bottom = 8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ui.catalog.radar.forEach { c -> LevelRow(c, v[c.id]?.value, { actions.set(c.id, it) }, showLabel = true) }
+            radar.forEach { c -> LevelRow(c, v[c.id]?.value, { actions.set(c.id, it) }, showLabel = true) }
         }
     }
-    CardBox(Modifier.fillMaxWidth()) {
+    if (ui.asks("aromas")) CardBox(Modifier.fillMaxWidth()) {
         Text("Arômes", Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge)
         AromaPicker(v["aromas"]?.value, taste, { actions.set("aromas", it) })
     }
-    CardBox(Modifier.fillMaxWidth()) {
+    if (ui.asks("defects")) CardBox(Modifier.fillMaxWidth()) {
         Text("Défauts", style = MaterialTheme.typography.titleLarge)
         Hint("Un appui : léger. Deux appuis : marqué.", Modifier.padding(bottom = 8.dp))
         DefectPicker(v["defects"]?.value, taste) { actions.set("defects", it) }
     }
-    CardBox(Modifier.fillMaxWidth()) {
-        Text("Note globale", style = MaterialTheme.typography.titleLarge)
-        RatingPicker(v["rating"]?.value) { actions.set("rating", it) }
-        val redo = ui.catalog.criterion("redo")
-        Text(redo.label, Modifier.padding(top = 12.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall)
-        ChipGroup(redo.choices, v["redo"]?.value, { actions.set("redo", it) })
+    val rating = ui.asks("rating")
+    if (rating || ui.asks("redo")) CardBox(Modifier.fillMaxWidth()) {
+        if (rating) {
+            Text("Note globale", style = MaterialTheme.typography.titleLarge)
+            RatingPicker(v["rating"]?.value) { actions.set("rating", it) }
+        }
+        if (ui.asks("redo")) {
+            val redo = ui.catalog.criterion("redo")
+            Text(redo.label, Modifier.padding(top = if (rating) 12.dp else 0.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall)
+            ChipGroup(redo.choices, v["redo"]?.value, { actions.set("redo", it) })
+        }
     }
     var note by rememberSaveable(ui.brew.id) { mutableStateOf(ui.brew.note) }
     AppTextField(note, { note = it; actions.note(it) }, "Notes", singleLine = false, minLines = 2, placeholder = "Ce qui n'entre dans aucune case")

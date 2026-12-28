@@ -88,7 +88,8 @@ def perfect(study: Study, target: dict[str, float], aromas: list[str], bean: str
 
     rng = np.random.default_rng(1)
     parents = _parents(data)
-    free = [f for f, _ in enc.used if f.id not in parents and f.id not in ("cups", "water_type")]
+    hidden = set(data.machine.get("hidden", []))
+    free = [f for f, _ in enc.used if f.id not in parents and f.id not in hidden and f.id not in ("cups", "water_type")]
     steps: dict[tuple[int, str], list[str]] = {}
     # Toujours au moins un changement : le meilleur café déjà fait est montré par l'appli elle-même.
     plans: list[tuple[int, dict[str, str]]] = []

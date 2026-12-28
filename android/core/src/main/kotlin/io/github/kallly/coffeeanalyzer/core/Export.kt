@@ -13,6 +13,8 @@ class Library(
     val format: Format,
 ) {
     fun machineName(b: Brew) = machines.firstOrNull { it.id == b.machineId }?.name ?: catalog.type(b.typeId).label
+    /** Questions que la personne ne veut plus voir pour cette cafetière. */
+    fun hidden(b: Brew) = machines.firstOrNull { it.id == b.machineId }?.hidden.orEmpty()
     fun bean(b: Brew) = beans.firstOrNull { it.id == b.beanId }
     fun grinder(b: Brew) = grinders.firstOrNull { it.id == b.grinderId }
     fun value(c: Criterion, b: Brew) = b.values[c.id]?.let { format.value(c, it.value, grinder(b)) }
@@ -60,7 +62,7 @@ class TextExport(private val lib: Library) {
         val taste = (listOf("rating") + catalog.taste.radar + listOf("aromas", "defects", "redo")).map(catalog::criterion)
         line("Dégustation", taste.mapNotNull { c -> lib.value(c, b)?.let { c.label.removeSuffix(" ?") to low(it, c) } })
         if (b.note.isNotBlank()) appendLine("Notes : ${b.note.trim()}")
-        val missing = form.missing(machine, b.values).map { it.label } + taste.filter { it.id !in b.values }.map { it.label.removeSuffix(" ?") }
+        val missing = form.missing(machine, b.values).map { it.label } + taste.filter { it.id !in b.values && it.id !in machine.hidden }.map { it.label.removeSuffix(" ?") }
         if (missing.isNotEmpty()) appendLine("Non renseigné : ${missing.joinToString(" ; ") { low(it) }}.")
         if (b.photos.isNotEmpty()) appendLine(if (b.photos.size == 1) "1 photo jointe." else "${b.photos.size} photos jointes.")
     }

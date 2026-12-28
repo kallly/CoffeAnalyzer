@@ -106,7 +106,7 @@ fun BrewDetailScreen(b: Brew, lib: Library, same: List<Brew>, a: DetailActions, 
                 }
                 else catalog.radar.filter { it.id in b.values }.forEach { ValueRow(it.shortLabel, lib.value(it, b)) }
                 listOf("aromas", "defects", "redo").map(catalog::criterion).forEach { c -> lib.value(c, b)?.let { ValueRow(c.label, it) } }
-                val unknown = (listOf("rating") + catalog.taste.radar + listOf("aromas", "defects")).map(catalog::criterion).filter { it.id !in b.values }
+                val unknown = (listOf("rating") + catalog.taste.radar + listOf("aromas", "defects")).map(catalog::criterion).filter { it.id !in b.values && it.id !in lib.hidden(b) }
                 if (unknown.isNotEmpty()) Hint("Non noté : " + unknown.joinToString(", ") { it.shortLabel.lowercase(Locale.FRENCH) }, Modifier.padding(top = 8.dp))
             }
             if (b.note.isNotBlank()) CardBox(Modifier.fillMaxWidth()) { Text("Notes", style = MaterialTheme.typography.titleLarge); Text(b.note, Modifier.padding(top = 4.dp)) }

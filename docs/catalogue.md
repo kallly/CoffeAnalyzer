@@ -8,6 +8,7 @@
 | `role` | `setting` (repris), `observation`, `taste` (jamais repris) |
 | `type` | `number`, `duration` (s), `choice`, `bool`, `scale`, `rating`, `grind`, `heat`, `aromas`, `defects`, `text`, `date` |
 | `tol` / `tolPct` | écart sous lequel deux valeurs sont « identiques » |
+| `group` | cases masquées ensemble dans « Questions affichées » ; deux cases de même `label` à la même étape le sont aussi |
 | `ordinal` | options ordonnées, exploitables comme un nombre |
 | `when` | affiché seulement si un autre critère a une de ces valeurs |
 | `learn` | à quoi s'attendre si on le change, au conditionnel ; obligatoire si une machine lui donne un `delta` |

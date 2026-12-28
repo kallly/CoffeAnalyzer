@@ -68,6 +68,8 @@ data class Criterion(
     val lowLabel: String? = null,
     val highLabel: String? = null,
     val section: String? = null,
+    /** Cases qui se masquent ensemble (ex. « Préinfusion »). */
+    val group: String? = null,
 ) {
     val shortLabel get() = short ?: label
 
@@ -192,6 +194,9 @@ class Catalog(
 
     /** Critères de goût essentiels, dans l'ordre du radar. */
     val radar: List<Criterion> get() = taste.radar.map(::criterion)
+
+    /** Toute la dégustation, note en premier. */
+    val tasteCriteria: List<Criterion> get() = (listOf("rating") + taste.radar + listOf("aromas", "defects", "redo")).map(::criterion)
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }

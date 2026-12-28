@@ -32,6 +32,8 @@ import io.github.kallly.coffeeanalyzer.core.CsvExport
 import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Grinder
 import io.github.kallly.coffeeanalyzer.core.Machine
+import io.github.kallly.coffeeanalyzer.core.Questions
+import io.github.kallly.coffeeanalyzer.ui.equipment.hiddenSummary
 import io.github.kallly.coffeeanalyzer.core.ValueType
 import io.github.kallly.coffeeanalyzer.data.AppSettings
 import io.github.kallly.coffeeanalyzer.data.ThemeChoice
@@ -66,6 +68,7 @@ class SettingsActions(
     val restore: () -> Unit = {},
     val delete: () -> Unit = {},
     val server: () -> Unit = {},
+    val questions: () -> Unit = {},
 )
 
 @Composable
@@ -85,8 +88,12 @@ fun SettingsScreen(s: AppSettings, machines: List<Machine>, grinders: List<Grind
         if (active.isEmpty()) Hint("Aucune cafetière.")
         active.forEach { m ->
             val t = catalog.type(m.typeId)
-            MenuRow(m.name, if (m.name == t.label) "Réglages, cases, conseils" else t.label, { a.machine(m.id) }, leading = { MachineArt(t.illustration, LocalPalette.current.ink, LocalPalette.current.accent.copy(alpha = .28f), Modifier.width(30.dp)) })
+            MenuRow(m.name, if (m.name == t.label) "Réglages, questions, conseils" else t.label, { a.machine(m.id) }, leading = { MachineArt(t.illustration, LocalPalette.current.ink, LocalPalette.current.accent.copy(alpha = .28f), Modifier.width(30.dp)) })
         }
+    }
+    val active = machines.filter { !it.archived }
+    if (active.isNotEmpty()) CardBox(Modifier.fillMaxWidth()) {
+        MenuRow("Questions affichées", remember(active) { Questions(catalog).hiddenCount(active) }.let { if (it == 0) "Masquer ce que tu ne veux pas noter" else hiddenSummary(it) }, a.questions)
     }
     SectionTitle("Mouture") { QuietButton("Ajouter un moulin", { a.grinder(null) }, icon = Icons.Plus) }
     CardBox(Modifier.fillMaxWidth()) {

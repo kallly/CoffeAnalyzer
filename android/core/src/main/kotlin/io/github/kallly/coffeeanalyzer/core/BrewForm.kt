@@ -26,10 +26,6 @@ class BrewForm(private val catalog: Catalog) {
             .map { FormField(catalog.criterion(it.criterionId), it) }
     }
 
-    /** Critères que la personne peut masquer (toutes étapes). */
-    fun configurable(machine: Machine): List<FormField> =
-        Stage.entries.flatMap { available(machine.copy(hidden = emptySet()), it) }
-
     fun visible(machine: Machine, stage: Stage, values: Values): List<FormField> =
         available(machine, stage).filter { isShown(it.criterion, values) }
 
@@ -55,6 +51,10 @@ class BrewForm(private val catalog: Catalog) {
             }.toMap()
         return prune(carried)
     }
+
+    /** Brouillon commencé avant de masquer une case : un réglage repris qu'on ne voit plus redevient inconnu. */
+    fun dropHidden(machine: Machine, values: Values): Values =
+        prune(values.filterNot { (id, e) -> id in machine.hidden && e.origin == Origin.CARRIED })
 
     fun set(values: Values, id: String, value: String?): Values =
         prune(if (value.isNullOrBlank()) values - id else values + (id to Entry(value)))

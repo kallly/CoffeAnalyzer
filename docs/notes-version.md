@@ -1,9 +1,10 @@
-Première version.
+Nouveau : **choisis les questions que tu veux voir**.
 
-- Expresso, italienne, française et Chemex : réglages, mesures, goût, photos, chronomètre et conseils modifiables.
-- Historique, comparaison des recettes identiques, export en texte, ZIP et CSV, sauvegarde complète.
-- Analyse : trouver un goût, ce qui le change, régularité, essais à faire.
-- Serveur d'analyse optionnel : [mode d'emploi](https://github.com/kallly/coffeanalyzer/blob/main/docs/serveur.md).
+- Réglages > Questions affichées : masque ce que tu ne veux pas noter (préinfusion, type d'eau, défauts…), sur toutes tes cafetières d'un coup.
+- Une question masquée n'apparaît plus et reste vide. Ce que tu as déjà noté est gardé.
+- Pour une seule cafetière : ouvre-la dans les réglages.
+
+L'appli se met à jour par-dessus l'ancienne, sans perdre tes cafés.
 
 **Installer** : télécharger le fichier `.apk` sur un téléphone Android 8 ou plus récent, l'ouvrir, puis autoriser l'installation si le téléphone le demande.
 
