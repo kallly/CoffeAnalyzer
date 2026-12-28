@@ -78,6 +78,9 @@ object Fixtures {
     )
 
     /** 34 expressos simulés : mouture grossière = moins amer, plus acide ; plus de dose = plus de corps. */
+    /** Goût « Vif et fruité » du catalogue. */
+    val profile = io.github.kallly.coffeeanalyzer.core.Catalog.default.taste.profiles.first { it.id == "bright" }.target
+
     val simulated: List<Brew> = kotlin.random.Random(7).let { r ->
         fun t(x: Double) = Math.round(x + r.nextDouble(-.5, .5)).toInt().coerceIn(0, 5)
         List(34) { i ->

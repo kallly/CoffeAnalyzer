@@ -65,10 +65,11 @@ class SettingsActions(
     val backup: () -> Unit = {},
     val restore: () -> Unit = {},
     val delete: () -> Unit = {},
+    val server: () -> Unit = {},
 )
 
 @Composable
-fun SettingsScreen(s: AppSettings, machines: List<Machine>, grinders: List<Grinder>, a: SettingsActions, done: Int = 0) = Screen("Réglages", a.back) {
+fun SettingsScreen(s: AppSettings, machines: List<Machine>, grinders: List<Grinder>, a: SettingsActions, done: Int = 0, server: String = "Facultatif, pour des analyses plus poussées") = Screen("Réglages", a.back) {
     val catalog = Catalog.default
     SectionTitle("Couleurs")
     Row(horizontalArrangement = Arrangement.spacedBy(TileGap)) {
@@ -95,6 +96,7 @@ fun SettingsScreen(s: AppSettings, machines: List<Machine>, grinders: List<Grind
     SectionTitle("Analyse")
     CardBox(Modifier.fillMaxWidth()) {
         MenuRow("Tolérances", "Quand deux cafés comptent comme identiques", a.tolerances)
+        MenuRow("Serveur d'analyse", server, a.server)
     }
     SectionTitle("Mes données")
     CardBox(Modifier.fillMaxWidth()) {

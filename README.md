@@ -1,6 +1,6 @@
 # CoffeeAnalyzer
 
-Application Android pour noter ses cafés (réglages, mesures, goût, photo), les comparer et comprendre ce qui les rend bons. Tout fonctionne hors ligne ; un serveur d'analyse optionnel est prévu.
+Application Android pour noter ses cafés (réglages, mesures, goût, photo), les comparer et comprendre ce qui les rend bons. Tout fonctionne hors ligne ; un [serveur d'analyse](docs/serveur.md) optionnel va plus loin.
 
 - Expresso, italienne, française et Chemex, avec seulement les cases utiles à ta machine.
 - Les réglages du café précédent sont repris et signalés ; une case non mesurée reste vide.

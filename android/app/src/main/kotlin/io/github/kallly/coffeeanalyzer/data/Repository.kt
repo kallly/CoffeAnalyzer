@@ -7,15 +7,22 @@ import io.github.kallly.coffeeanalyzer.core.Entry
 import io.github.kallly.coffeeanalyzer.core.Grinder
 import io.github.kallly.coffeeanalyzer.core.Machine
 import io.github.kallly.coffeeanalyzer.core.Origin
-import io.github.kallly.coffeeanalyzer.core.Variation
+import io.github.kallly.coffeeanalyzer.core.BrewPlan
 import io.github.kallly.coffeeanalyzer.BuildConfig
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import java.time.ZoneId
 import java.util.UUID
+
+/** Un élément envoyé au serveur ; sans contenu s'il a été supprimé. */
+@Serializable data class SyncItem(val kind: String, val id: String, val updatedAt: Long, val deleted: Boolean, val data: JsonObject?)
 
 class Repository(
     private val dao: CoffeeDao,
@@ -45,9 +52,9 @@ class Repository(
     suspend fun brew(id: String): Brew? = dao.brew(id)?.toBrew()
 
     /** Crée un brouillon pré-rempli depuis [from], sinon le dernier café de cette machine (à défaut, du même type). */
-    suspend fun startBrew(machine: Machine, from: Brew? = null, trial: Variation? = null): Brew {
+    suspend fun startBrew(machine: Machine, from: Brew? = null, plan: BrewPlan? = null): Brew {
         val previous = from ?: dao.previous(machine.id, machine.typeId)?.toBrew()
-        val bean = (trial?.beanId ?: previous?.beanId)?.let { id -> beans.first().firstOrNull { it.id == id && !it.archived } }
+        val bean = (plan?.beanId ?: previous?.beanId)?.let { id -> beans.first().firstOrNull { it.id == id && !it.archived } }
         val activeGrinders = grinders.first().filterNot { it.archived }
         val grinder = activeGrinders.firstOrNull { from != null && it.id == from.grinderId }
             ?: activeGrinders.firstOrNull { it.id == machine.grinderId }
@@ -63,9 +70,9 @@ class Repository(
             beanId = bean?.id,
             beanOrigin = Origin.CARRIED,
             grinderId = grinder?.id,
-            values = if (trial == null) carried else form.prune(carried + (trial.criterion.id to Entry(trial.to, Origin.EXPERIMENT))),
-            baseBrewId = trial?.base?.id,
-            variedCriteria = listOfNotNull(trial?.criterion?.id),
+            values = if (plan == null) carried else form.prune(carried + plan.changes.mapValues { Entry(it.value, Origin.EXPERIMENT) }),
+            baseBrewId = plan?.base?.id,
+            variedCriteria = plan?.changes?.keys.orEmpty().toList(),
             startedAt = now(),
             carriedFrom = previous?.id,
             zone = ZoneId.systemDefault().id,
@@ -94,12 +101,30 @@ class Repository(
 
     private suspend fun write(b: Brew) = dao.saveBrew(b.toRow(), b.values.map { (c, e) -> ValueRow(b.id, c, e.value, e.origin.name) })
 
+    /** Émet à chaque changement de données. */
+    val changes: Flow<Unit> = combine(machines, grinders, beans, brews) { _, _, _, _ -> }
+
+    /** Ce que le serveur n'a pas encore, d'après la liste [known] qu'il donne. Ni brouillons, ni notes libres, ni photos. */
+    suspend fun outgoing(known: Map<String, Long>): List<SyncItem> {
+        fun missing(kind: String, id: String, at: Long) = (known["$kind/$id"] ?: -1) < at
+        val docs = dao.allDocs().filter { missing(it.kind, it.id, it.updatedAt) }.map { d ->
+            val data = json.parseToJsonElement(d.json).jsonObject - setOf("tips", "photo")
+            SyncItem(d.kind, d.id, d.updatedAt, d.deleted, if (d.deleted) null else JsonObject(data))
+        }
+        val brews = dao.allBrews().filter { missing(BREW, it.brew.id, it.brew.updatedAt) && if (it.brew.deleted) "$BREW/${it.brew.id}" in known else it.brew.finishedAt != null }.map { b ->
+            val data = if (b.brew.deleted) null else json.encodeToJsonElement(Brew.serializer(), b.toBrew().copy(note = "", photos = emptyList())).jsonObject
+            SyncItem(BREW, b.brew.id, b.brew.updatedAt, b.brew.deleted, data)
+        }
+        return docs + brews
+    }
+
     suspend fun deleteBrew(id: String) = dao.deleteBrew(id, now())
 
     companion object {
         private const val MACHINE = "machine"
         private const val GRINDER = "grinder"
         private const val BEAN = "bean"
+        private const val BREW = "brew"
         fun newId(): String = UUID.randomUUID().toString()
     }
 }

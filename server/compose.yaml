@@ -1,0 +1,27 @@
+# Serveur d'analyse de CoffeeAnalyzer. Mode d'emploi : docs/serveur.md
+services:
+  coffee:
+    image: ghcr.io/kallly/coffeanalyzer-server:latest
+    restart: unless-stopped
+    ports: ["${PORT:-8420}:8420"]
+    environment:
+      # Vide : un code est créé au premier démarrage (docker compose logs coffee).
+      ACCESS_CODE: ${ACCESS_CODE:-}
+    volumes: [coffee-data:/data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # Facultatif, pour un accès depuis Internet : docker compose --profile https up -d
+  caddy:
+    image: caddy:2
+    profiles: [https]
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to coffee:8420
+    volumes: [caddy-data:/data]
+
+volumes:
+  coffee-data:
+  caddy-data:

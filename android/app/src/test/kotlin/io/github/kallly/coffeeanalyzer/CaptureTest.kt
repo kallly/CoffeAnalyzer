@@ -176,6 +176,35 @@ class CaptureTest {
     @Test fun delete() = shot("supprimer") { io.github.kallly.coffeeanalyzer.ui.history.DeleteScreen(history, {}, {}, setOf("k0", "s2")) }
     @Test fun deleteNight() = shot("supprimer-nuit", ThemeChoice.NUIT) { io.github.kallly.coffeeanalyzer.ui.history.DeleteScreen(history, {}, {}, setOf("k0", "s2")) }
     @Test @Config(fontScale = 1.5f) fun deleteLarge() = shot("supprimer-grande-police") { io.github.kallly.coffeeanalyzer.ui.history.DeleteScreen(history, {}, {}, setOf("k0", "s2")) }
+    /** Réponses réelles du serveur sur les cafés fictifs, enregistrées par ServerFlowTest. */
+    private object Recorded : io.github.kallly.coffeeanalyzer.data.Advisor {
+        private inline fun <reified T> read(name: String): T = kotlinx.serialization.json.Json.decodeFromString(java.io.File("src/test/resources/server/$name.json").readText())
+        override suspend fun insights(ask: io.github.kallly.coffeeanalyzer.core.Scope): io.github.kallly.coffeeanalyzer.core.Insights = read("insights")
+        override suspend fun perfect(ask: io.github.kallly.coffeeanalyzer.core.PerfectAsk): io.github.kallly.coffeeanalyzer.core.Perfect = read("perfect")
+        override suspend fun variations(ask: io.github.kallly.coffeeanalyzer.core.VariationAsk): io.github.kallly.coffeeanalyzer.core.RemoteIdeas = read("variations")
+    }
+
+    @Composable
+    private fun Cards(content: @Composable (List<String>) -> Unit) = Column(Modifier.background(LocalPalette.current.background).padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) { content(f.simulated.map { it.id }) }
+
+    @Composable
+    private fun PerfectShot() = Cards { ids -> io.github.kallly.coffeeanalyzer.ui.analysis.PerfectCard(lib, Recorded, io.github.kallly.coffeeanalyzer.core.PerfectAsk("m2", ids, f.profile, listOf("fruity")), f.simulated, AnalysisActions(), start = true) }
+
+    @Test @Config(qualifiers = "+h1300dp") fun serverPerfect() = shot("serveur-recette") { PerfectShot() }
+    @Test @Config(qualifiers = "+h1300dp") fun serverPerfectNight() = shot("serveur-recette-nuit", ThemeChoice.NUIT) { PerfectShot() }
+    @Test @Config(qualifiers = "+h1300dp", fontScale = 1.5f) fun serverPerfectLarge() = shot("serveur-recette-grande-police") { PerfectShot() }
+    @Test @Config(qualifiers = "+h1700dp") fun serverInsights() = shot("serveur-courbes") { Cards { ids -> io.github.kallly.coffeeanalyzer.ui.analysis.InsightCard(lib, Recorded, io.github.kallly.coffeeanalyzer.core.Scope("m2", ids), f.simulated, AnalysisActions()) } }
+    @Test @Config(qualifiers = "+h1700dp") fun serverInsightsNight() = shot("serveur-courbes-nuit", ThemeChoice.NUIT) { Cards { ids -> io.github.kallly.coffeeanalyzer.ui.analysis.InsightCard(lib, Recorded, io.github.kallly.coffeeanalyzer.core.Scope("m2", ids), f.simulated, AnalysisActions()) } }
+    @Test @Config(qualifiers = "+h1300dp") fun serverTry() = shot("serveur-essais") { Cards { ids -> io.github.kallly.coffeeanalyzer.ui.analysis.RemoteTry(lib, Recorded, io.github.kallly.coffeeanalyzer.core.VariationAsk("m2", ids, 2), f.simulated, AnalysisActions()) } }
+    @Test fun serverOff() = shot("serveur-injoignable") {
+        val down = object : io.github.kallly.coffeeanalyzer.data.Advisor by Recorded { override suspend fun insights(ask: io.github.kallly.coffeeanalyzer.core.Scope): io.github.kallly.coffeeanalyzer.core.Insights = throw io.github.kallly.coffeeanalyzer.data.ServerException("Serveur injoignable.") }
+        Cards { ids -> io.github.kallly.coffeeanalyzer.ui.analysis.InsightCard(lib, down, io.github.kallly.coffeeanalyzer.core.Scope("m2", ids), f.simulated, AnalysisActions()) }
+    }
+    private val home1 = io.github.kallly.coffeeanalyzer.data.ServerConfig(io.github.kallly.coffeeanalyzer.core.ServerAddress("192.168.1.20", 8420, false), "0123456789abcdef", true)
+    @Test fun serverSettings() = shot("serveur-reglages") { io.github.kallly.coffeeanalyzer.ui.settings.ServerScreen(home1, io.github.kallly.coffeeanalyzer.data.ServerStatus(at = f.at(28), brews = 34), io.github.kallly.coffeeanalyzer.ui.settings.ServerActions()) }
+    @Test fun serverSettingsNew() = shot("serveur-reglages-vide") { io.github.kallly.coffeeanalyzer.ui.settings.ServerScreen(io.github.kallly.coffeeanalyzer.data.ServerConfig(), io.github.kallly.coffeeanalyzer.data.ServerStatus(), io.github.kallly.coffeeanalyzer.ui.settings.ServerActions()) }
+    @Test @Config(qualifiers = "+h1300dp", fontScale = 1.5f) fun serverSettingsLarge() = shot("serveur-reglages-grande-police", ThemeChoice.NUIT) { io.github.kallly.coffeeanalyzer.ui.settings.ServerScreen(home1.copy(address = io.github.kallly.coffeeanalyzer.core.ServerAddress("cafe.example.org", 8420, false), enabled = false), io.github.kallly.coffeeanalyzer.data.ServerStatus(), io.github.kallly.coffeeanalyzer.ui.settings.ServerActions(), "Serveur injoignable.") }
+
     @Test fun analysisFew() = shot("analyse-debut") { Ana(AnalysisTab.LEVERS, listOf(f.sameA, f.sameB, f.sameC)) }
     @Test fun analysisEmpty() = shot("analyse-vide") { Ana(AnalysisTab.GOAL, emptyList()) }
     @Test fun share() = sheet("envoi") { SharePanel(2, 3, {}) {} }

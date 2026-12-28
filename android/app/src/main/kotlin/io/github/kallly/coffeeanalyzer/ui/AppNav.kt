@@ -73,9 +73,12 @@ import io.github.kallly.coffeeanalyzer.ui.home.HomeActions
 import io.github.kallly.coffeeanalyzer.ui.home.HomeScreen
 import io.github.kallly.coffeeanalyzer.ui.home.HomeUi
 import io.github.kallly.coffeeanalyzer.ui.settings.GrindTermsScreen
+import io.github.kallly.coffeeanalyzer.ui.settings.ServerActions
+import io.github.kallly.coffeeanalyzer.ui.settings.ServerScreen
 import io.github.kallly.coffeeanalyzer.ui.settings.SettingsActions
 import io.github.kallly.coffeeanalyzer.ui.settings.SettingsScreen
 import io.github.kallly.coffeeanalyzer.ui.settings.TolerancesScreen
+import io.github.kallly.coffeeanalyzer.ui.settings.serverSummary
 import io.github.kallly.coffeeanalyzer.ui.theme.LocalPalette
 import io.github.kallly.coffeeanalyzer.ui.timer.TimerActions
 import kotlinx.coroutines.launch
@@ -99,6 +102,7 @@ object Routes {
     @Serializable data class GrinderEdit(val id: String? = null)
     @Serializable object GrindTerms
     @Serializable object Tolerances
+    @Serializable object Server
 }
 
 enum class Tab(val label: String, val icon: ImageVector, val route: Any) {
@@ -140,6 +144,8 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
     val grinders by remember { c.repository.grinders }.collectAsStateWithLifecycle(emptyList())
     val beans by remember { c.repository.beans }.collectAsStateWithLifecycle(emptyList())
     val brews by remember { c.repository.brews }.collectAsStateWithLifecycle(emptyList())
+    val server by c.server.config.collectAsStateWithLifecycle()
+    val serverStatus by c.server.status.collectAsStateWithLifecycle()
     val list = machines ?: return // premier chargement
     val back: () -> Unit = { nav.popBackStack() }
     val tab: (Tab) -> Unit = { t -> nav.navigate(t.route) { popUpTo<Routes.Home> { saveState = true }; launchSingleTop = true; restoreState = true } }
@@ -163,9 +169,9 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
         composable<Routes.Delete> { DeleteScreen(HistoryUi(lib, brews, recipes), back, { c.delete(it) }) }
         composable<Routes.Analysis> {
             Column {
-                AnalysisScreen(lib, recipes, brews, AnalysisActions(again, { nav.navigate(Routes.BrewDetail(it)) }, { nav.navigate(Routes.Compare(it)) }) { v ->
-                    list.firstOrNull { it.id == v.base.machineId }?.let { m -> c.scope.launch { nav.navigate(Routes.BrewEdit(c.repository.startBrew(m, v.base, v).id)) { popUpTo<Routes.Home>() } } }
-                }, Modifier.weight(1f))
+                AnalysisScreen(lib, recipes, brews, AnalysisActions(again, { nav.navigate(Routes.BrewDetail(it)) }, { nav.navigate(Routes.Compare(it)) }) { plan ->
+                    list.firstOrNull { it.id == plan.base.machineId }?.let { m -> c.scope.launch { nav.navigate(Routes.BrewEdit(c.repository.startBrew(m, plan.base, plan).id)) { popUpTo<Routes.Home>() } } }
+                }, Modifier.weight(1f), advisor = c.server.takeIf { server.enabled }, tolerances = s.tolerances)
                 TabBar(Tab.ANALYSIS, tab)
             }
         }
@@ -244,9 +250,9 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
                 SettingsActions(
                     back, { t -> c.scope.launch { c.settings.update { it.copy(theme = t) } } }, { nav.navigate(Routes.MachineEdit(it)) },
                     { nav.navigate(Routes.MachineTypes) }, { nav.navigate(Routes.GrinderEdit(it)) }, { nav.navigate(Routes.GrindTerms) }, { nav.navigate(Routes.Tolerances) },
-                    files.csv, files.backup, files.restore, { nav.navigate(Routes.Delete) },
+                    files.csv, files.backup, files.restore, { nav.navigate(Routes.Delete) }, { nav.navigate(Routes.Server) },
                 ),
-                brews.count { !it.isDraft },
+                brews.count { !it.isDraft }, serverSummary(server, serverStatus),
             )
         }
         composable<Routes.MachineTypes> { MachineTypeScreen({ t -> nav.navigate(Routes.MachineEdit(type = t.id)) { popUpTo<Routes.MachineTypes> { inclusive = true } } }, back) }
@@ -264,6 +270,9 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
             val id = e.toRoute<Routes.GrinderEdit>().id
             val g = remember(id) { grinders.firstOrNull { it.id == id } ?: Grinder(Repository.newId(), "Mon moulin") }
             GrinderEditScreen(g, id == null, format, { new -> c.scope.launch { c.repository.save(new) }; back() }, back)
+        }
+        composable<Routes.Server> {
+            ServerScreen(server, serverStatus, ServerActions(back, c.server::test, c.server::save) { c.scope.launch { runCatching { c.server.sync() } } })
         }
         composable<Routes.GrindTerms> { GrindTermsScreen(s.grindTerms, { t -> c.scope.launch { c.settings.update { it.copy(grindTerms = t) } } }, back) }
         composable<Routes.Tolerances> { TolerancesScreen(s.tolerances, format, { t -> c.scope.launch { c.settings.update { it.copy(tolerances = t) } } }, back) }

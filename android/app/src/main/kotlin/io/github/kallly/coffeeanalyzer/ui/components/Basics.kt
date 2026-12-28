@@ -47,6 +47,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.kallly.coffeeanalyzer.core.Option
@@ -171,10 +176,12 @@ fun ChipGroup(options: List<Option>, selected: String?, onSelect: (String?) -> U
     }
 
 @Composable
-fun AppTextField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, singleLine: Boolean = true, placeholder: String? = null, minLines: Int = 1) {
+fun AppTextField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, singleLine: Boolean = true, placeholder: String? = null, minLines: Int = 1, keyboard: KeyboardType = KeyboardType.Unspecified, hidden: Boolean = false, trailing: @Composable (() -> Unit)? = null) {
     val p = LocalPalette.current
     OutlinedTextField(
-        value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = singleLine, minLines = minLines,
+        value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = singleLine, minLines = minLines, trailingIcon = trailing,
+        keyboardOptions = if (keyboard == KeyboardType.Unspecified) KeyboardOptions.Default else KeyboardOptions(KeyboardCapitalization.None, false, keyboard),
+        visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
         placeholder = placeholder?.let { { Text(it, color = p.muted) } },
         textStyle = MaterialTheme.typography.bodyLarge, shape = RoundedCornerShape(Radius.chip),
         colors = OutlinedTextFieldDefaults.colors(

@@ -44,10 +44,14 @@ import io.github.kallly.coffeeanalyzer.core.Factor
 import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Library
 import io.github.kallly.coffeeanalyzer.core.Option
+import io.github.kallly.coffeeanalyzer.core.BrewPlan
+import io.github.kallly.coffeeanalyzer.core.PerfectAsk
 import io.github.kallly.coffeeanalyzer.core.Period
+import io.github.kallly.coffeeanalyzer.core.Scope
+import io.github.kallly.coffeeanalyzer.data.Advisor
 import io.github.kallly.coffeeanalyzer.core.Recipes
 import io.github.kallly.coffeeanalyzer.core.ValueType
-import io.github.kallly.coffeeanalyzer.core.Variation
+import io.github.kallly.coffeeanalyzer.core.VariationAsk
 import io.github.kallly.coffeeanalyzer.core.Variations
 import io.github.kallly.coffeeanalyzer.ui.components.AppIcon
 import io.github.kallly.coffeeanalyzer.ui.components.AppSheet
@@ -83,15 +87,15 @@ import kotlin.math.round
 
 enum class AnalysisTab(val label: String) { GOAL("Trouver un goût"), LEVERS("Leviers"), REGULAR("Régularité"), TRY("Essayer") }
 
-class AnalysisActions(val again: (Brew) -> Unit = {}, val open: (String) -> Unit = {}, val group: (List<String>) -> Unit = {}, val attempt: (Variation) -> Unit = {})
+class AnalysisActions(val again: (Brew) -> Unit = {}, val open: (String) -> Unit = {}, val group: (List<String>) -> Unit = {}, val attempt: (BrewPlan) -> Unit = {})
 
-private fun cups(n: Int) = if (n == 1) "1 café" else "$n cafés"
-private fun low(s: String) = s.lowercase(Locale.FRENCH)
+internal fun cups(n: Int) = if (n == 1) "1 café" else "$n cafés"
+internal fun low(s: String) = s.lowercase(Locale.FRENCH)
 private fun isPlain(b: Brew) = b.text("served_with").let { it == null || it == "black" }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AnalysisScreen(lib: Library, recipes: Recipes, brews: List<Brew>, a: AnalysisActions, modifier: Modifier = Modifier, initial: AnalysisTab = AnalysisTab.GOAL, compute: CoroutineContext = Dispatchers.Default) {
+fun AnalysisScreen(lib: Library, recipes: Recipes, brews: List<Brew>, a: AnalysisActions, modifier: Modifier = Modifier, initial: AnalysisTab = AnalysisTab.GOAL, compute: CoroutineContext = Dispatchers.Default, /** Null si aucun serveur n'est activé. */ advisor: Advisor? = null, tolerances: Map<String, Double> = emptyMap()) {
     val done = remember(brews) { brews.filterNot { it.isDraft } }
     val machines = remember(done, lib) { done.groupBy { it.machineId }.entries.sortedByDescending { it.value.size }.map { Option(it.key, lib.machineName(it.value.first())) } }
     var tab by rememberSaveable { mutableStateOf(initial) }
@@ -141,10 +145,10 @@ fun AnalysisScreen(lib: Library, recipes: Recipes, brews: List<Brew>, a: Analysi
             val levers by produceState<Analysis.Levers?>(null, analysis) { value = null; value = withContext(compute) { analysis.levers() } }
 
             when (tab) {
-                AnalysisTab.GOAL -> Goal(lib, analysis, levers, a)
-                AnalysisTab.LEVERS -> Levers(levers)
+                AnalysisTab.GOAL -> Goal(lib, analysis, levers, a) { target, aromas -> advisor?.let { PerfectCard(lib, it, PerfectAsk(machine, shown.map { b -> b.id }, target, aromas), shown, a) } }
+                AnalysisTab.LEVERS -> { Levers(levers); advisor?.let { InsightCard(lib, it, Scope(machine, shown.map { b -> b.id }), shown, a) } }
                 AnalysisTab.REGULAR -> Regular(lib, analysis, a)
-                AnalysisTab.TRY -> Try(lib, recipes, shown, machine, keep, a)
+                AnalysisTab.TRY -> Try(lib, recipes, shown, machine, keep, a, advisor, tolerances)
             }
         }
     }
@@ -152,7 +156,7 @@ fun AnalysisScreen(lib: Library, recipes: Recipes, brews: List<Brew>, a: Analysi
 
 /** Trois points et un mot : toujours affichés avec une conclusion. */
 @Composable
-private fun ConfidenceLine(c: Confidence, detail: String) = Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun ConfidenceLine(c: Confidence, detail: String) = Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     val p = LocalPalette.current
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(3) { i -> Box(Modifier.size(8.dp).clip(CircleShape).background(if (i <= c.ordinal) p.ink else p.line)) } }
     Hint("${c.label}, $detail")
@@ -162,7 +166,7 @@ private fun ConfidenceLine(c: Confidence, detail: String) = Row(Modifier.padding
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Goal(lib: Library, analysis: Analysis, levers: Analysis.Levers?, a: AnalysisActions) {
+private fun Goal(lib: Library, analysis: Analysis, levers: Analysis.Levers?, a: AnalysisActions, server: @Composable (Map<String, Double>, List<String>) -> Unit) {
     val p = LocalPalette.current
     val axes = lib.catalog.radar
     val profiles = lib.catalog.taste.profiles
@@ -212,6 +216,7 @@ private fun Goal(lib: Library, analysis: Analysis, levers: Analysis.Levers?, a: 
         PrimaryButton("Faire ce café", { a.again(result.closest) }, Modifier.fillMaxWidth().padding(top = 14.dp))
         QuietButton("Voir sa fiche", { a.open(result.closest.id) }, Modifier.fillMaxWidth())
     }
+    server(axes.mapIndexed { i, c -> c.id to values[i] }.toMap(), aromas)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -255,10 +260,11 @@ private fun RecipeLine(l: Analysis.Line) = Column(Modifier.fillMaxWidth().paddin
 
 // ---- 2. Ce qui change le goût
 
-private fun direction(f: Factor, up: Boolean) = when {
-    f.type == ValueType.GRIND -> "${f.label} plus ${if (up) "grossière" else "fine"}"
-    f.optionId != null -> f.label
-    else -> "${f.label} en ${if (up) "hausse" else "baisse"}"
+private fun direction(f: Factor, up: Boolean) = if (f.optionId != null) f.label else direction(f.label, f.type, up)
+
+internal fun direction(label: String, type: ValueType, up: Boolean) = when {
+    type == ValueType.GRIND -> "$label plus ${if (up) "grossière" else "fine"}"
+    else -> "$label en ${if (up) "hausse" else "baisse"}"
 }
 
 @Composable
@@ -349,28 +355,35 @@ private fun Regular(lib: Library, analysis: Analysis, a: AnalysisActions) {
 // ---- 4. Essayer autre chose
 
 @Composable
-private fun Try(lib: Library, recipes: Recipes, brews: List<Brew>, machineId: String, roast: String?, a: AnalysisActions) {
+private fun Try(lib: Library, recipes: Recipes, brews: List<Brew>, machineId: String, roast: String?, a: AnalysisActions, advisor: Advisor?, tolerances: Map<String, Double>) {
     val p = LocalPalette.current
     val machine = lib.machines.firstOrNull { it.id == machineId && !it.archived }
     val beans = lib.beans.filter { !it.archived && (roast == null || it.values["roast"] == roast) }
     var beanId by rememberSaveable { mutableStateOf<String?>(null) }
     var cups by rememberSaveable { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf(0) }
+    var amount by rememberSaveable { mutableStateOf(1) }
+    val many = if (advisor == null) 1 else amount
     val bean = beanId?.takeIf { id -> beans.any { it.id == id } }
     val sizes = brews.mapNotNull { it.number("cups") }.distinct().sorted()
     val plan = remember(lib, recipes, brews, machine, bean, cups) { machine?.let { Variations(lib, recipes).propose(it, brews, bean, cups?.toDoubleOrNull()) } }
 
     CardBox(Modifier.fillMaxWidth()) {
-        Text("Change une seule chose", style = MaterialTheme.typography.titleLarge)
-        Hint("Le but n'est pas le meilleur café, mais d'apprendre ce que change chaque réglage.")
+        Text(if (many == 1) "Change une seule chose" else "Change $many choses à la fois", style = MaterialTheme.typography.titleLarge)
+        Hint(if (many == 1) "Le but n'est pas le meilleur café, mais d'apprendre ce que change chaque réglage." else "On explore plus vite, mais il faut plusieurs essais pour savoir quel changement a compté.")
+        if (advisor != null) { Text("Combien de changements ?", Modifier.padding(top = 12.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall); ChipGroup(listOf(Option("1", "Un"), Option("2", "Deux"), Option("3", "Trois")), "$many", { if (it != null) amount = it.toInt() }) }
         if (beans.size > 1) { Text("Avec quel café ?", Modifier.padding(top = 12.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall); ChipGroup(beans.map { Option(it.id, it.name) }, bean, { beanId = it; page = 0 }) }
         if (sizes.size > 1) { Text("Pour combien de tasses ?", Modifier.padding(top = 12.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall); ChipGroup(sizes.map { Option(Format.raw(it), Format.number(it)) }, cups, { cups = it; page = 0 }) }
-        plan?.let { t ->
+        if (many == 1) plan?.let { t ->
             Text("Recette de départ", Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleSmall)
             Hint("${lib.bean(t.base)?.name ?: "Café non précisé"}, ${t.base.localTime.format(dayFormat)}" + (t.base.number("rating")?.let { ", noté ${Format.number(it)}/10" } ?: ""))
             if (!t.sameBean) Hint("Faite avec un autre paquet : le goût peut aussi changer pour cette raison.")
             if (!t.sameCups) Hint("Faite pour un autre nombre de tasses.")
         }
+    }
+    if (many > 1 && advisor != null) {
+        RemoteTry(lib, advisor, VariationAsk(machineId, brews.map { it.id }, many, bean, cups?.toDoubleOrNull(), tolerances), brews, a)
+        return
     }
     val ideas = plan?.ideas.orEmpty()
     if (ideas.isEmpty()) CardBox(Modifier.fillMaxWidth()) {
@@ -389,7 +402,7 @@ private fun Try(lib: Library, recipes: Recipes, brews: List<Brew>, machineId: St
             }
             v.criterion.learn?.let { Text(it, Modifier.padding(top = 8.dp)) }
             Hint(when (v.tries) { 0 -> "Jamais changé sur cette cafetière."; 1 -> "Changé une seule fois jusqu'ici."; else -> "Changé ${v.tries} fois, mais jamais dans cette recette." }, Modifier.padding(top = 4.dp))
-            PrimaryButton("Faire ce café", { a.attempt(v) }, Modifier.fillMaxWidth().padding(top = 12.dp))
+            PrimaryButton("Faire ce café", { a.attempt(v.plan) }, Modifier.fillMaxWidth().padding(top = 12.dp))
         }
     }
     if (pages > 1) QuietButton("Voir d'autres idées", { page++ }, Modifier.fillMaxWidth(), icon = Icons.Repeat)

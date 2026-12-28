@@ -1,0 +1,5 @@
+*
+!catalog
+!server/coffee_server
+!server/requirements.txt
+**/__pycache__

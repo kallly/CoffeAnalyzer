@@ -5,7 +5,12 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** Un seul réglage changé par rapport à [base]. */
-data class Variation(val base: Brew, val beanId: String?, val criterion: Criterion, val label: String, val to: String, val fromText: String, val toText: String, /** Cafés où ce réglage différait déjà du départ. */ val tries: Int)
+data class Variation(val base: Brew, val beanId: String?, val criterion: Criterion, val label: String, val to: String, val fromText: String, val toText: String, /** Cafés où ce réglage différait déjà du départ. */ val tries: Int) {
+    val plan get() = BrewPlan(base, beanId, mapOf(criterion.id to to))
+}
+
+/** Café à faire à partir d'un autre, avec quelques réglages changés. */
+data class BrewPlan(val base: Brew, val beanId: String?, val changes: Map<String, String>)
 
 data class VariationPlan(val base: Brew, val sameBean: Boolean, val sameCups: Boolean, val ideas: List<Variation>)
 

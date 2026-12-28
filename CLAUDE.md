@@ -6,12 +6,14 @@ Appli Android (Kotlin, Compose, Room) pour noter ses cafés, avec analyse locale
 - `catalog/` : critères, machines, arômes, conseils. **Source unique** pour l'appli et le serveur.
 - `android/core/` : Kotlin pur, sans Android (règles du formulaire, formats, calculs). Toute logique testable va ici.
 - `android/app/` : `data/` (Room, réglages, photos), `ui/<fonction>/`, `ui/components/`, `ui/theme/`.
-- `docs/` : à lire seulement si le sujet s'y rapporte : `architecture.md`, `catalogue.md`, `design.md`.
+- `server/` : analyse poussée, optionnelle (Python).
+- `docs/` : à lire seulement si le sujet s'y rapporte : `architecture.md`, `catalogue.md`, `design.md`, `serveur.md`.
 
 ## Commandes
 - Installer le SDK : `tools/setup-android-sdk.sh`
 - Catalogue : `tools/validate_catalog.py`
 - Tests (depuis `android/`) : `./gradlew -q :core:test` · `./gradlew -q :app:testDebugUnitTest --tests '*FlowTest'`
+- Serveur (depuis `server/`) : `uv venv .venv && uv pip install -r requirements.txt pytest httpx`, puis `.venv/bin/python -m pytest -q` (~1 min)
 - Images des écrans : `tools/captures.sh [test]` → `docs/captures/` (non versionné)
 
 ## Règles

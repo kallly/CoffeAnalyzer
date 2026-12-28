@@ -1,0 +1,45 @@
+{
+    "base": "z27",
+    "ideas": [
+        {
+            "changes": {
+                "tamp": "strong",
+                "grind": "17"
+            },
+            "tries": {
+                "tamp": 0,
+                "grind": 27
+            },
+            "expect": {
+                "acidity": 0.8,
+                "sweetness": -1.3,
+                "bitterness": -1.4
+            }
+        },
+        {
+            "changes": {
+                "tamp": "strong",
+                "dose": "19"
+            },
+            "tries": {
+                "tamp": 0,
+                "dose": 32
+            }
+        },
+        {
+            "changes": {
+                "grind": "17",
+                "dose": "19"
+            },
+            "tries": {
+                "grind": 27,
+                "dose": 32
+            },
+            "expect": {
+                "acidity": 0.9,
+                "sweetness": -1.2,
+                "bitterness": -1.3
+            }
+        }
+    ]
+}

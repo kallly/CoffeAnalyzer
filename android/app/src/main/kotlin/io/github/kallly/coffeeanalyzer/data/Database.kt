@@ -75,6 +75,14 @@ abstract class CoffeeDao {
     @Query("SELECT * FROM doc WHERE kind = :kind AND deleted = 0")
     abstract fun docs(kind: String): Flow<List<DocRow>>
 
+    /** Suppressions comprises, pour la synchronisation. */
+    @Query("SELECT * FROM doc")
+    abstract suspend fun allDocs(): List<DocRow>
+
+    @Transaction
+    @Query("SELECT * FROM brew")
+    abstract suspend fun allBrews(): List<BrewWithValues>
+
     @Upsert
     abstract suspend fun saveDoc(doc: DocRow)
 

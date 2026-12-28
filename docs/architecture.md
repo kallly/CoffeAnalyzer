@@ -2,7 +2,7 @@
 
 ```
 catalog/*.json,*.md ──► android/core (Catalog, BrewForm, Format, Derived, Recipes, Export) ──► android/app (Room, Compose)
-                   └──► server/ (à venir)
+                   └──► server/ (optionnel, voir serveur.md)
 ```
 
 ## Données
@@ -10,7 +10,7 @@ catalog/*.json,*.md ──► android/core (Catalog, BrewForm, Format, Derived, 
 - `brew` : un café. `finished_at` nul = brouillon.
 - `brew_value(brew_id, criterion, value, origin)` : une ligne par case **remplie**.
   - `origin` : `ENTERED` (saisi), `CARRIED` (repris sans modification), `EXPERIMENT` (variation proposée).
-- Suppression = `deleted = 1`, gardé pour la synchronisation.
+- Suppression = `deleted = 1`, gardé pour la synchronisation (`ServerLink`).
 - Valeurs stockées en texte : nombre avec point décimal, durée en secondes, date ISO, identifiants d'options, arômes `fruity,fruity.citrus`, défauts `burnt:1,sour:2`.
 
 ## Mouture

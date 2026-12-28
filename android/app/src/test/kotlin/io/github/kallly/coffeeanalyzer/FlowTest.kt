@@ -108,7 +108,7 @@ class FlowTest {
         r.save(Fixtures.espresso); r.save(Fixtures.grinder); r.save(Fixtures.beans[1]); r.save(Fixtures.beans[0])
         val lib = io.github.kallly.coffeeanalyzer.core.Library(Catalog.default, listOf(Fixtures.espresso), listOf(Fixtures.grinder), Fixtures.beans, io.github.kallly.coffeeanalyzer.core.Format(Catalog.default))
         val v = io.github.kallly.coffeeanalyzer.core.Variations(lib, io.github.kallly.coffeeanalyzer.core.Recipes(Catalog.default, listOf(Fixtures.grinder))).propose(Fixtures.espresso, listOf(Fixtures.sameA), "b1", null)!!.ideas.first()
-        val b = r.brew(r.startBrew(Fixtures.espresso, Fixtures.sameA, v).id)!!
+        val b = r.brew(r.startBrew(Fixtures.espresso, Fixtures.sameA, v.plan).id)!!
         assertEquals("s1", b.baseBrewId); assertEquals("b1", b.beanId); assertEquals(listOf(v.criterion.id), b.variedCriteria)
         assertEquals(setOf(v.criterion.id), b.values.filter { (k, e) -> e.value != Fixtures.sameA.text(k) }.keys)
         assertEquals(Origin.EXPERIMENT, b.values.getValue(v.criterion.id).origin)
