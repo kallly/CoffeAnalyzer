@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.kallly.coffeeanalyzer.core.Origin
+import io.github.kallly.coffeeanalyzer.data.AppSettings
 import io.github.kallly.coffeeanalyzer.data.CoffeeDatabase
 import io.github.kallly.coffeeanalyzer.ui.AppNav
 import io.github.kallly.coffeeanalyzer.ui.theme.CoffeeTheme
@@ -42,6 +43,8 @@ class JourneyTest {
     private fun tapDesc(d: String) { waitDesc(d); rule.onNodeWithContentDescription(d).performScrollTo().performClick() }
 
     @Test fun `du premier lancement au deuxieme cafe`() {
+        // Les réglages sont partagés par tous les tests du processus.
+        runBlocking { container.settings.update { AppSettings() } }
         rule.setContent {
             val s by container.settings.flow.collectAsState(null)
             s?.let { CoffeeTheme(it.theme) { AppNav(container, it) } }
@@ -74,5 +77,11 @@ class JourneyTest {
         assertEquals(Origin.CARRIED, second.values.getValue("dose").origin)
         assertNull(second.text("time_total"))
         assertEquals(first.beanId, second.beanId)
+    
+        // Historique : fiche, puis refaire ce café.
+        rule.onNodeWithContentDescription("Retour").performClick()
+        tap("Historique"); waitText("Tous les cafés"); tap("Brésil")
+        waitText("Préparation"); tap("Refaire ce café"); waitDesc("Dose de café, 16,5 g")
+        assertEquals(first.id, runBlocking { container.repository.brews.first() }.first { it.isDraft && it.id != second.id }.carriedFrom)
     }
 }

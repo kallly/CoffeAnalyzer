@@ -7,11 +7,13 @@ import io.github.kallly.coffeeanalyzer.core.Entry
 import io.github.kallly.coffeeanalyzer.core.Grinder
 import io.github.kallly.coffeeanalyzer.core.Machine
 import io.github.kallly.coffeeanalyzer.core.Origin
+import io.github.kallly.coffeeanalyzer.BuildConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
+import java.time.ZoneId
 import java.util.UUID
 
 class Repository(
@@ -41,12 +43,13 @@ class Repository(
 
     suspend fun brew(id: String): Brew? = dao.brew(id)?.toBrew()
 
-    /** Crée un brouillon pré-rempli depuis le dernier café de cette machine (à défaut, du même type). */
-    suspend fun startBrew(machine: Machine): Brew {
-        val previous = dao.previous(machine.id, machine.typeId)?.toBrew()
+    /** Crée un brouillon pré-rempli depuis [from], sinon le dernier café de cette machine (à défaut, du même type). */
+    suspend fun startBrew(machine: Machine, from: Brew? = null): Brew {
+        val previous = from ?: dao.previous(machine.id, machine.typeId)?.toBrew()
         val bean = previous?.beanId?.let { id -> beans.first().firstOrNull { it.id == id && !it.archived } }
         val activeGrinders = grinders.first().filterNot { it.archived }
-        val grinder = activeGrinders.firstOrNull { it.id == machine.grinderId }
+        val grinder = activeGrinders.firstOrNull { from != null && it.id == from.grinderId }
+            ?: activeGrinders.firstOrNull { it.id == machine.grinderId }
             ?: activeGrinders.firstOrNull { it.id == previous?.grinderId }
             ?: activeGrinders.firstOrNull()
         val carried = form.carry(machine, previous)
@@ -62,17 +65,31 @@ class Repository(
             values = carried,
             startedAt = now(),
             carriedFrom = previous?.id,
+            zone = ZoneId.systemDefault().id,
+            appVersion = BuildConfig.VERSION_NAME,
         )
         save(brew)
         return brew
     }
 
-    suspend fun save(brew: Brew) {
-        val b = brew.copy(updatedAt = now())
-        dao.saveBrew(b.toRow(), b.values.map { (c, e) -> ValueRow(b.id, c, e.value, e.origin.name) })
-    }
+    suspend fun save(brew: Brew) = write(brew.copy(updatedAt = now()))
 
     suspend fun finish(brew: Brew) = save(brew.copy(finishedAt = brew.finishedAt ?: now()))
+
+    /** Voir [Exporter.restore]. Le café garde sa date de modification d'origine. */
+    suspend fun merge(b: Backup): Int {
+        val m = machines.first().map { it.id }.toSet()
+        val g = grinders.first().map { it.id }.toSet()
+        val known = beans.first().associateBy { it.id }
+        b.machines.filter { it.id !in m }.forEach { save(it) }
+        b.grinders.filter { it.id !in g }.forEach { save(it) }
+        b.beans.filter { (known[it.id]?.updatedAt ?: -1) < it.updatedAt }.forEach { put(BEAN, it.id, Bean.serializer(), it) }
+        val newer = b.brews.filter { (dao.brew(it.id)?.brew?.updatedAt ?: -1) < it.updatedAt }
+        newer.forEach { write(it) }
+        return newer.size
+    }
+
+    private suspend fun write(b: Brew) = dao.saveBrew(b.toRow(), b.values.map { (c, e) -> ValueRow(b.id, c, e.value, e.origin.name) })
 
     suspend fun deleteBrew(id: String) = dao.deleteBrew(id, now())
 
@@ -101,9 +118,13 @@ private fun BrewWithValues.toBrew() = Brew(
     carriedFrom = brew.carriedFrom,
     baseBrewId = brew.baseBrewId,
     variedCriteria = brew.variedCriteria.split(',').filter(String::isNotEmpty),
+    zone = brew.zone,
+    tastedAt = brew.tastedAt,
+    appVersion = brew.appVersion,
 )
 
 private fun Brew.toRow() = BrewRow(
     id, machineId, typeId, beanId, beanOrigin.name, grinderId, note, photos.joinToString("\n"),
     startedAt, finishedAt, updatedAt, step, carriedFrom, baseBrewId, variedCriteria.joinToString(","),
+    zone = zone, tastedAt = tastedAt, appVersion = appVersion,
 )

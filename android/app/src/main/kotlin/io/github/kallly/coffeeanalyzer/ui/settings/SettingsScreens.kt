@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.kallly.coffeeanalyzer.core.Catalog
+import io.github.kallly.coffeeanalyzer.core.CsvExport
 import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Grinder
 import io.github.kallly.coffeeanalyzer.core.Machine
@@ -36,6 +37,7 @@ import io.github.kallly.coffeeanalyzer.data.AppSettings
 import io.github.kallly.coffeeanalyzer.data.ThemeChoice
 import io.github.kallly.coffeeanalyzer.ui.components.AppTextField
 import io.github.kallly.coffeeanalyzer.ui.components.CardBox
+import io.github.kallly.coffeeanalyzer.ui.components.Chip
 import io.github.kallly.coffeeanalyzer.ui.components.Hint
 import io.github.kallly.coffeeanalyzer.ui.components.Icons
 import io.github.kallly.coffeeanalyzer.ui.components.MachineArt
@@ -59,10 +61,13 @@ class SettingsActions(
     val grinder: (String?) -> Unit = {},
     val terms: () -> Unit = {},
     val tolerances: () -> Unit = {},
+    val csv: (CsvExport.Style) -> Unit = {},
+    val backup: () -> Unit = {},
+    val restore: () -> Unit = {},
 )
 
 @Composable
-fun SettingsScreen(s: AppSettings, machines: List<Machine>, grinders: List<Grinder>, a: SettingsActions) = Screen("Réglages", a.back) {
+fun SettingsScreen(s: AppSettings, machines: List<Machine>, grinders: List<Grinder>, a: SettingsActions, done: Int = 0) = Screen("Réglages", a.back) {
     val catalog = Catalog.default
     SectionTitle("Couleurs")
     Row(horizontalArrangement = Arrangement.spacedBy(TileGap)) {
@@ -89,6 +94,19 @@ fun SettingsScreen(s: AppSettings, machines: List<Machine>, grinders: List<Grind
     SectionTitle("Analyse")
     CardBox(Modifier.fillMaxWidth()) {
         MenuRow("Tolérances", "Quand deux cafés comptent comme identiques", a.tolerances)
+    }
+    SectionTitle("Mes données")
+    CardBox(Modifier.fillMaxWidth()) {
+        var csv by remember { mutableStateOf(false) }
+        MenuRow("Exporter en CSV", if (done == 0) "Aucun café terminé" else if (done == 1) "1 café, pour un tableur" else "Les $done cafés, pour un tableur", { if (done > 0) csv = !csv })
+        if (csv) {
+            Hint("Quel format de tableur ?", Modifier.padding(bottom = 6.dp))
+            Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip("Excel en français", false, { a.csv(CsvExport.Style.FRENCH); csv = false }); Chip("International", false, { a.csv(CsvExport.Style.INTERNATIONAL); csv = false })
+            }
+        }
+        MenuRow("Sauvegarder", "Tout, photos comprises, dans un fichier", a.backup)
+        MenuRow("Restaurer une sauvegarde", "Ajoute ce qui manque, n'efface rien", a.restore)
     }
 }
 

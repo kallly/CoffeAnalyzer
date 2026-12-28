@@ -16,6 +16,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +34,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.kallly.coffeeanalyzer.AppContainer
 import io.github.kallly.coffeeanalyzer.core.Bean
+import io.github.kallly.coffeeanalyzer.core.Brew
+import io.github.kallly.coffeeanalyzer.core.Library
+import io.github.kallly.coffeeanalyzer.core.Recipes
 import io.github.kallly.coffeeanalyzer.core.Format
 import io.github.kallly.coffeeanalyzer.core.Grinder
 import io.github.kallly.coffeeanalyzer.data.AppSettings
@@ -49,6 +54,14 @@ import io.github.kallly.coffeeanalyzer.ui.equipment.MachineTypeScreen
 import io.github.kallly.coffeeanalyzer.ui.equipment.OnboardingScreen
 import io.github.kallly.coffeeanalyzer.ui.equipment.TipsEditScreen
 import io.github.kallly.coffeeanalyzer.ui.equipment.newMachine
+import io.github.kallly.coffeeanalyzer.ui.components.AppSheet
+import io.github.kallly.coffeeanalyzer.ui.history.BrewDetailScreen
+import io.github.kallly.coffeeanalyzer.ui.history.CompareScreen
+import io.github.kallly.coffeeanalyzer.ui.history.DetailActions
+import io.github.kallly.coffeeanalyzer.ui.history.HistoryActions
+import io.github.kallly.coffeeanalyzer.ui.history.HistoryScreen
+import io.github.kallly.coffeeanalyzer.ui.history.HistoryUi
+import io.github.kallly.coffeeanalyzer.ui.history.SharePanel
 import io.github.kallly.coffeeanalyzer.ui.home.HomeActions
 import io.github.kallly.coffeeanalyzer.ui.home.HomeScreen
 import io.github.kallly.coffeeanalyzer.ui.home.HomeUi
@@ -66,6 +79,9 @@ object Routes {
     @Serializable object Beans
     @Serializable data class BeanEdit(val id: String? = null)
     @Serializable data class BrewEdit(val id: String)
+    @Serializable object History
+    @Serializable data class BrewDetail(val id: String)
+    @Serializable data class Compare(val ids: List<String>)
     @Serializable object Settings
     @Serializable object MachineTypes
     @Serializable data class MachineEdit(val id: String? = null, val type: String? = null)
@@ -76,7 +92,7 @@ object Routes {
 }
 
 enum class Tab(val label: String, val icon: ImageVector, val route: Any) {
-    HOME("Accueil", Icons.Home, Routes.Home), BEANS("Mes cafés", Icons.Bag, Routes.Beans)
+    HOME("Accueil", Icons.Home, Routes.Home), HISTORY("Historique", Icons.History, Routes.History), BEANS("Mes cafés", Icons.Bag, Routes.Beans)
 }
 
 @Composable
@@ -118,14 +134,48 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
     val back: () -> Unit = { nav.popBackStack() }
     val tab: (Tab) -> Unit = { t -> nav.navigate(t.route) { popUpTo<Routes.Home> { saveState = true }; launchSingleTop = true; restoreState = true } }
 
+    val lib = remember(list, grinders, beans, format) { Library(c.catalog, list, grinders, beans, format) }
+    val recipes = remember(grinders, s.tolerances) { Recipes(c.catalog, grinders, s.tolerances) }
+    val files = rememberFileActions(c)
+    var sharing by remember { mutableStateOf<List<Brew>?>(null) }
+    sharing?.let { sel ->
+        AppSheet({ sharing = null }) { SharePanel(sel.size, sel.sumOf { it.photos.size }, { files.share(sel, it); sharing = null }) { files.zip(sel); sharing = null } }
+    }
+
     NavHost(nav, Routes.Home) {
+        composable<Routes.History> {
+            Column {
+                HistoryScreen(HistoryUi(lib, brews, recipes), HistoryActions({ nav.navigate(Routes.BrewDetail(it)) }, { nav.navigate(Routes.Compare(it)) }, { sharing = it }), Modifier.weight(1f), c.photos)
+                TabBar(Tab.HISTORY, tab)
+            }
+        }
+        composable<Routes.BrewDetail> { e ->
+            val id = e.toRoute<Routes.BrewDetail>().id
+            brews.firstOrNull { it.id == id }?.let { b ->
+                val same = remember(brews, recipes) { recipes.groups(brews).firstOrNull { g -> g.any { it.id == id } }.orEmpty() }
+                BrewDetailScreen(
+                    b, lib, same,
+                    DetailActions(
+                        back, { sharing = listOf(b) }, { nav.navigate(Routes.BrewEdit(id)) },
+                        { list.firstOrNull { it.id == b.machineId }?.let { m -> c.scope.launch { nav.navigate(Routes.BrewEdit(c.repository.startBrew(m, b).id)) { popUpTo<Routes.Home>() } } } },
+                        { back(); c.scope.launch { c.repository.deleteBrew(id) } }, { nav.navigate(Routes.Compare(it)) },
+                    ),
+                    c.photos,
+                )
+            }
+        }
+        composable<Routes.Compare> { e ->
+            val ids = e.toRoute<Routes.Compare>().ids
+            val sel = brews.filter { it.id in ids }
+            if (sel.isNotEmpty()) CompareScreen(sel, lib, recipes, back, { sharing = sel }) { nav.navigate(Routes.BrewDetail(it)) }
+        }
         composable<Routes.Home> {
             Column {
                 HomeScreen(
                     HomeUi(list, beans, brews),
                     HomeActions(
                         start = { m -> c.scope.launch { nav.navigate(Routes.BrewEdit(c.repository.startBrew(m).id)) { launchSingleTop = true } } },
-                        open = { nav.navigate(Routes.BrewEdit(it)) },
+                        open = { id -> nav.navigate(if (brews.firstOrNull { it.id == id }?.isDraft == false) Routes.BrewDetail(id) else Routes.BrewEdit(id)) },
                         discard = { id -> c.scope.launch { c.repository.deleteBrew(id) } },
                         addMachine = { nav.navigate(Routes.MachineTypes) },
                         settings = { nav.navigate(Routes.Settings) },
@@ -167,7 +217,9 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
                 SettingsActions(
                     back, { t -> c.scope.launch { c.settings.update { it.copy(theme = t) } } }, { nav.navigate(Routes.MachineEdit(it)) },
                     { nav.navigate(Routes.MachineTypes) }, { nav.navigate(Routes.GrinderEdit(it)) }, { nav.navigate(Routes.GrindTerms) }, { nav.navigate(Routes.Tolerances) },
+                    files.csv, files.backup, files.restore,
                 ),
+                brews.count { !it.isDraft },
             )
         }
         composable<Routes.MachineTypes> { MachineTypeScreen({ t -> nav.navigate(Routes.MachineEdit(type = t.id)) { popUpTo<Routes.MachineTypes> { inclusive = true } } }, back) }
@@ -183,7 +235,7 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
         }
         composable<Routes.GrinderEdit> { e ->
             val id = e.toRoute<Routes.GrinderEdit>().id
-            val g = remember(id) { grinders.firstOrNull { it.id == id } ?: Grinder(Repository.newId(), "Mon moulin", numeric = true) }
+            val g = remember(id) { grinders.firstOrNull { it.id == id } ?: Grinder(Repository.newId(), "Mon moulin") }
             GrinderEditScreen(g, id == null, format, { new -> c.scope.launch { c.repository.save(new) }; back() }, back)
         }
         composable<Routes.GrindTerms> { GrindTermsScreen(s.grindTerms, { t -> c.scope.launch { c.settings.update { it.copy(grindTerms = t) } } }, back) }

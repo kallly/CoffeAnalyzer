@@ -14,6 +14,7 @@ import io.github.kallly.coffeeanalyzer.core.Grinder
 import io.github.kallly.coffeeanalyzer.core.Machine
 import io.github.kallly.coffeeanalyzer.core.MachineType
 import io.github.kallly.coffeeanalyzer.core.Origin
+import io.github.kallly.coffeeanalyzer.core.Role
 import io.github.kallly.coffeeanalyzer.core.Stage
 import io.github.kallly.coffeeanalyzer.data.AppSettings
 import io.github.kallly.coffeeanalyzer.data.Repository
@@ -81,7 +82,10 @@ class BrewViewModel(private val c: AppContainer, private val brewId: String) : V
         c.scope.launch { saving.withLock { if (!closed) brew.value?.let { c.repository.save(it) } } }
     }
 
-    fun set(id: String, value: String?) = change { it.copy(values = c.form.set(it.values, id, value)) }
+    fun set(id: String, value: String?) = change {
+        val firstTaste = it.tastedAt == null && value != null && c.catalog.criterion(id).role == Role.TASTE
+        it.copy(values = c.form.set(it.values, id, value), tastedAt = if (firstTaste) System.currentTimeMillis() else it.tastedAt)
+    }
     fun step(step: Int) = change { it.copy(step = step) }
     fun note(text: String) = change { it.copy(note = text) }
     fun bean(id: String?) = change { it.copy(beanId = id, beanOrigin = Origin.ENTERED) }

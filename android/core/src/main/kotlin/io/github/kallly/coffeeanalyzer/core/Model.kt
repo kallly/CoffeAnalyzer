@@ -2,6 +2,9 @@ package io.github.kallly.coffeeanalyzer.core
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /** D'où vient une valeur. Une case vide n'a pas d'entrée du tout : vide = inconnu, jamais 0 ni « non ». */
 @Serializable
@@ -139,7 +142,14 @@ data class Brew(
     /** Café de départ si celui-ci teste une variation, et critères changés. */
     val baseBrewId: String? = null,
     val variedCriteria: List<String> = emptyList(),
+    /** Fuseau du lieu où le café a été fait : garde la bonne heure locale en voyage. */
+    val zone: String? = null,
+    /** Premier goût noté : le temps écoulé change la perception. */
+    val tastedAt: Long? = null,
+    val appVersion: String? = null,
 ) {
+    val localTime: ZonedDateTime
+        get() = Instant.ofEpochMilli(startedAt).atZone(zone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.systemDefault())
     val isDraft get() = finishedAt == null
     fun number(id: String): Double? = values[id]?.number
     fun text(id: String): String? = values[id]?.value

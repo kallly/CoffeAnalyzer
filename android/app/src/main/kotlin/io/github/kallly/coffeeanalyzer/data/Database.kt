@@ -1,5 +1,6 @@
 package io.github.kallly.coffeeanalyzer.data
 
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -45,6 +46,9 @@ data class BrewRow(
     @ColumnInfo(name = "base_brew_id") val baseBrewId: String?,
     @ColumnInfo(name = "varied_criteria") val variedCriteria: String,
     val deleted: Boolean = false,
+    val zone: String? = null,
+    @ColumnInfo(name = "tasted_at") val tastedAt: Long? = null,
+    @ColumnInfo(name = "app_version") val appVersion: String? = null,
 )
 
 /** Une ligne par case remplie. Pas de ligne = case vide. */
@@ -106,7 +110,7 @@ abstract class CoffeeDao {
     }
 }
 
-@Database(entities = [DocRow::class, BrewRow::class, ValueRow::class], version = 1)
+@Database(entities = [DocRow::class, BrewRow::class, ValueRow::class], version = 2, autoMigrations = [AutoMigration(1, 2)])
 abstract class CoffeeDatabase : RoomDatabase() {
     abstract fun dao(): CoffeeDao
 }

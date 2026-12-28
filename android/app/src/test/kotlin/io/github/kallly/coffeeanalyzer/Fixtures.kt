@@ -53,4 +53,19 @@ object Fixtures {
         ),
     )
     val mokaDone = Brew("k0", "m3", "moka", "b3", startedAt = at(25), finishedAt = at(25), values = values(Origin.ENTERED, "rating" to 5))
+
+    private fun shotOf(id: String, day: Int, hour: Int, temp: Int, time: Int, out: Int, acid: Int?, bitter: Int?, sweet: Int?, body: Int?, aroma: Int?, finish: Int?, rating: Double, aromas: String) = Brew(
+        id, "m2", "espresso", "b2", grinderId = "g", startedAt = at(day, hour), finishedAt = at(day, hour), zone = "Europe/Paris",
+        values = values(Origin.CARRIED, "grind" to 12, "dose" to 18, "basket" to "double", "tamp" to "normal") +
+            values(Origin.ENTERED, *listOfNotNull(
+                "temp_read" to temp, "time_total" to time, "yield" to out, "flow_espresso" to "steady", "crema_amount" to "good",
+                acid?.let { "acidity" to it }, bitter?.let { "bitterness" to it }, sweet?.let { "sweetness" to it }, body?.let { "body" to it },
+                aroma?.let { "aroma" to it }, finish?.let { "finish" to it }, "rating" to rating, "aromas" to aromas,
+            ).toTypedArray()),
+    )
+    val sameA = shotOf("s1", 18, 8, 92, 28, 37, 2, 2, 4, 4, 4, 3, 8.0, "chocolate,chocolate.dark,nutty").copy(note = "Très rond, le meilleur de la semaine.", photos = listOf("tasse.jpg"))
+    val sameB = shotOf("s2", 21, 14, 95, 26, 38, 1, 4, 2, 4, 3, 3, 6.0, "roasted,chocolate")
+    val sameC = shotOf("s3", 24, 8, 93, 28, 37, 2, 3, 3, 4, 4, null, 7.5, "chocolate,nutty")
+    val history = listOf(espressoDone, chemexDone, mokaDone, sameC, sameB, sameA,
+        chemexDone.copy(id = "c9", startedAt = LocalDateTime.of(2026, 11, 29, 10, 4).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), values = chemexDone.values + values(Origin.ENTERED, "grind" to 45, "rating" to 8, "aromas" to "fruity,fruity.berry,floral")))
 }

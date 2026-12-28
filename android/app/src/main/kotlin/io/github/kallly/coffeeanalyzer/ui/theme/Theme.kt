@@ -38,20 +38,22 @@ data class Palette(
     /** Séries de graphique : cible, et cafés réels. */
     val target: Color,
     val actual: Color,
+    /** Troisième série, pour comparer trois cafés. */
+    val third: Color,
     val danger: Color,
 )
 
 val Carnet = Palette(
     false, Color(0xFFF6F1E7), Color(0xFFFFFCF5), Color(0xFFEFE6D6), Color(0xFFDDD0BC), Color(0xFF2E1D14), Color(0xFF735F50),
-    Color(0xFFA8452A), Color(0xFFFFF9F0), Color(0xFF2A6356), Color(0xFFDFECE3), Color(0xFFA8452A), Color(0xFF007F9E), Color(0xFFA32135),
+    Color(0xFFA8452A), Color(0xFFFFF9F0), Color(0xFF2A6356), Color(0xFFDFECE3), Color(0xFFA8452A), Color(0xFF007F9E), Color(0xFFB08A00), Color(0xFFA32135),
 )
 val Labo = Palette(
     false, Color(0xFFEEF1F2), Color(0xFFFFFFFF), Color(0xFFE7ECEE), Color(0xFFD0D8DC), Color(0xFF12191C), Color(0xFF556268),
-    Color(0xFF0B6E99), Color(0xFFFFFFFF), Color(0xFF854800), Color(0xFFFFEFCF), Color(0xFF0B7FB0), Color(0xFFD9541E), Color(0xFFB3261E),
+    Color(0xFF0B6E99), Color(0xFFFFFFFF), Color(0xFF854800), Color(0xFFFFEFCF), Color(0xFF0B7FB0), Color(0xFFD9541E), Color(0xFF6A3FA0), Color(0xFFB3261E),
 )
 val Nuit = Palette(
     true, Color(0xFF17110E), Color(0xFF241B16), Color(0xFF35291F), Color(0xFF46372D), Color(0xFFF6EADB), Color(0xFFB9A593),
-    Color(0xFFE09A5F), Color(0xFF24140A), Color(0xFF98CFBD), Color(0xFF1D352E), Color(0xFFC97B3F), Color(0xFF1FA08C), Color(0xFFF2938C),
+    Color(0xFFE09A5F), Color(0xFF24140A), Color(0xFF98CFBD), Color(0xFF1D352E), Color(0xFFC97B3F), Color(0xFF1FA08C), Color(0xFF9A7BD0), Color(0xFFF2938C),
 )
 
 val LocalPalette = staticCompositionLocalOf { Carnet }

@@ -1,5 +1,8 @@
 package io.github.kallly.coffeeanalyzer
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Paint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,12 +11,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.kallly.coffeeanalyzer.core.Brew
 import io.github.kallly.coffeeanalyzer.core.Catalog
 import io.github.kallly.coffeeanalyzer.core.Format
+import io.github.kallly.coffeeanalyzer.core.Library
 import io.github.kallly.coffeeanalyzer.core.Machine
+import io.github.kallly.coffeeanalyzer.core.Recipes
+import io.github.kallly.coffeeanalyzer.core.TextExport
 import io.github.kallly.coffeeanalyzer.data.AppSettings
+import io.github.kallly.coffeeanalyzer.data.PhotoStore
 import io.github.kallly.coffeeanalyzer.data.ThemeChoice
 import io.github.kallly.coffeeanalyzer.data.TimerState
 import io.github.kallly.coffeeanalyzer.ui.Tab
@@ -30,6 +40,15 @@ import io.github.kallly.coffeeanalyzer.ui.equipment.GrinderEditScreen
 import io.github.kallly.coffeeanalyzer.ui.equipment.MachineEditScreen
 import io.github.kallly.coffeeanalyzer.ui.equipment.OnboardingScreen
 import io.github.kallly.coffeeanalyzer.ui.equipment.TipsEditScreen
+import io.github.kallly.coffeeanalyzer.ui.history.BrewDetailScreen
+import io.github.kallly.coffeeanalyzer.ui.history.CompareScreen
+import io.github.kallly.coffeeanalyzer.ui.history.DetailActions
+import io.github.kallly.coffeeanalyzer.ui.history.FilterPanel
+import io.github.kallly.coffeeanalyzer.ui.history.HistoryActions
+import io.github.kallly.coffeeanalyzer.ui.history.HistoryFilter
+import io.github.kallly.coffeeanalyzer.ui.history.HistoryScreen
+import io.github.kallly.coffeeanalyzer.ui.history.HistoryUi
+import io.github.kallly.coffeeanalyzer.ui.history.SharePanel
 import io.github.kallly.coffeeanalyzer.ui.home.HomeActions
 import io.github.kallly.coffeeanalyzer.ui.home.HomeScreen
 import io.github.kallly.coffeeanalyzer.ui.home.HomeUi
@@ -40,10 +59,12 @@ import io.github.kallly.coffeeanalyzer.ui.theme.CoffeeTheme
 import io.github.kallly.coffeeanalyzer.ui.theme.LocalPalette
 import io.github.kallly.coffeeanalyzer.ui.timer.TimerActions
 import io.github.kallly.coffeeanalyzer.ui.timer.TimerPanel
+import kotlinx.coroutines.Dispatchers
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /** Captures des vrais écrans. `./gradlew recordRoborazziDebug` écrit dans docs/captures. */
 @RunWith(RobolectricTestRunner::class)
@@ -91,6 +112,44 @@ class CaptureTest {
     @Test @Config(qualifiers = "+h2300dp") fun beanEdit() = shot("fiche-paquet") { BeanEditScreen(f.beans[0], false, format, {}, {}) }
     @Test @Config(qualifiers = "+h1300dp") fun machineEdit() = shot("cafetiere-expresso") { MachineEditScreen(f.espresso, false, listOf(f.grinder), format, {}, {}, {}) }
     @Test @Config(qualifiers = "+h1500dp") fun grinderEdit() = shot("moulin") { GrinderEditScreen(f.grinder, false, format, {}, {}) }
-    @Test @Config(qualifiers = "+h1100dp") fun settings() = shot("reglages") { SettingsScreen(AppSettings(), f.machines, listOf(f.grinder), SettingsActions()) }
+    @Test @Config(qualifiers = "+h1450dp") fun settings() = shot("reglages") { SettingsScreen(AppSettings(), f.machines, listOf(f.grinder), SettingsActions(), 12) }
     @Test fun tolerances() = shot("tolerances") { TolerancesScreen(emptyMap(), format, {}, {}) }
+
+    private val lib = Library(Catalog.default, f.machines, listOf(f.grinder), f.beans, format)
+    private val recipes = Recipes(Catalog.default, listOf(f.grinder))
+    private val history = HistoryUi(lib, f.history, recipes)
+    private val same = listOf(f.sameA, f.sameB, f.sameC)
+
+    @Composable
+    private fun Hist(groups: Boolean = false, selection: Set<String> = emptySet()) =
+        Column { HistoryScreen(history, HistoryActions(), Modifier.weight(1f), initialGroups = groups, initialSelection = selection); TabBar(Tab.HISTORY) {} }
+
+    @Test fun history() = shot("historique") { Hist() }
+    @Test fun historyNight() = shot("historique-nuit", ThemeChoice.NUIT) { Hist() }
+    @Test @Config(fontScale = 1.5f) fun historyLarge() = shot("historique-grande-police") { Hist() }
+    @Test fun historyGroups() = shot("historique-recettes") { Hist(groups = true) }
+    @Test fun historySelect() = shot("historique-choix") { Hist(selection = setOf("s1", "s2")) }
+    @Test fun historyFilter() = sheet("historique-filtres") { FilterPanel(history, HistoryFilter(machine = "m2"), 4, {}) {} }
+    @Test @Config(qualifiers = "+h1650dp") fun detail() {
+        val photos = PhotoStore(ApplicationProvider.getApplicationContext())
+        drawCup(photos.file("tasse.jpg"))
+        val direct = Dispatchers.Unconfined
+        SingletonImageLoader.setUnsafe(ImageLoader.Builder(ApplicationProvider.getApplicationContext<Context>()).interceptorCoroutineContext(direct).fetcherCoroutineContext(direct).decoderCoroutineContext(direct).build())
+        shot("fiche-cafe") { BrewDetailScreen(f.sameA, lib, same, DetailActions(), photos) }
+    }
+    @Test @Config(fontScale = 1.5f) fun detailLarge() = shot("fiche-cafe-grande-police") { BrewDetailScreen(f.sameA.copy(photos = emptyList()), lib, same, DetailActions()) }
+    @Test @Config(qualifiers = "+h1350dp") fun compare() = shot("comparaison") { CompareScreen(same, lib, recipes, {}, {}) {} }
+    @Test fun compareNight() = shot("comparaison-nuit", ThemeChoice.NUIT) { CompareScreen(same, lib, recipes, {}, {}) {} }
+    @Test @Config(qualifiers = "+h1350dp") fun compareMany() = shot("comparaison-groupe") { CompareScreen(f.history.filter { it.machineId == "m2" && it.id != "e0" } + f.sameA.copy(id = "s4", startedAt = f.at(25)), lib, recipes, {}, {}) {} }
+    @Test fun share() = sheet("envoi") { SharePanel(2, 3, {}) {} }
+    @Test fun exportText() = File("../../docs/captures/exemple-export.txt").apply { parentFile!!.mkdirs() }.writeText(TextExport(lib).brews(same.take(2)))
+
+    /** Photo dessinée : une tasse vue du dessus. */
+    private fun drawCup(file: File) {
+        val b = Bitmap.createBitmap(1200, 800, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        c.drawColor(0xFFB98F68.toInt())
+        for ((r, col) in listOf(330f to 0xFFE9E4DC, 235f to 0xFFFFFFFF, 205f to 0xFF7A4A22, 150f to 0xFFA8713C)) { p.color = col.toInt(); c.drawCircle(600f, 400f, r, p) }
+        file.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+    }
 }

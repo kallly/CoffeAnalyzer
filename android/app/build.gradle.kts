@@ -40,7 +40,7 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     testOptions.unitTests {
         isIncludeAndroidResources = true
-        all { it.maxHeapSize = "2g"; it.maxParallelForks = 2; it.systemProperty("robolectric.pixelCopyRenderMode", "hardware") }
+        all { it.maxHeapSize = "2g"; it.maxParallelForks = 2; it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2"); it.systemProperty("robolectric.pixelCopyRenderMode", "hardware") }
     }
     packaging.resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
 }

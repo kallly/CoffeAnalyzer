@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-catalog/*.json,*.md ──► android/core (Catalog, BrewForm, Format, Derived) ──► android/app (Room, Compose)
+catalog/*.json,*.md ──► android/core (Catalog, BrewForm, Format, Derived, Recipes, Export) ──► android/app (Room, Compose)
                    └──► server/ (à venir)
 ```
 
@@ -18,6 +18,12 @@ catalog/*.json,*.md ──► android/core (Catalog, BrewForm, Format, Derived) 
 
 ## Saisie
 `BrewViewModel` écrit à chaque changement, dans `AppContainer.scope` pour survivre à la fermeture de l'écran. Les écrans reçoivent un état et un objet d'actions : ils s'affichent donc en test sans base ni ViewModel.
+
+## Cafés identiques et exports
+- `Recipes` : même cafetière, même paquet, réglages égaux aux tolérances près (celles de la personne d'abord). Comparés au plus ancien du groupe. Une case principale vide d'un seul côté empêche de conclure.
+- `Export` : texte rédigé et CSV, en Kotlin pur. `data/Exporter.kt` : partage, ZIP, sauvegarde et restauration.
+- Restauration = fusion : ajoute ce qui manque, garde le plus récent, n'efface rien. Le fichier est vérifié avant toute écriture (types connus, noms de photos stricts).
+- Les réglages (DataStore) sont partagés par tous les tests d'un même processus : les réinitialiser si le test en dépend.
 
 ## Chronomètre
 Stocke l'heure de départ, pas un compteur : il reste juste si l'appli est tuée.

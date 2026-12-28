@@ -6,6 +6,7 @@ import androidx.room.Room
 import io.github.kallly.coffeeanalyzer.core.BrewForm
 import io.github.kallly.coffeeanalyzer.core.Catalog
 import io.github.kallly.coffeeanalyzer.data.CoffeeDatabase
+import io.github.kallly.coffeeanalyzer.data.Exporter
 import io.github.kallly.coffeeanalyzer.data.PhotoStore
 import io.github.kallly.coffeeanalyzer.data.Repository
 import io.github.kallly.coffeeanalyzer.data.SettingsStore
@@ -21,6 +22,7 @@ class AppContainer(context: Context, db: CoffeeDatabase) {
     val repository = Repository(db.dao(), form)
     val settings = SettingsStore(context)
     val photos = PhotoStore(context)
+    val exporter = Exporter(context, catalog, repository, settings, photos)
     val timer = TimerStore(context.getSharedPreferences("timer", Context.MODE_PRIVATE))
     /** Pour les enregistrements qui doivent finir même si l'écran se ferme. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
