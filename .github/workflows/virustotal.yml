@@ -21,7 +21,11 @@ jobs:
           tag=$(gh release view --json tagName --jq .tagName)
           mkdir out && gh release download "$tag" --pattern '*.apk' --dir out
           tools/virustotal.py out/*.apk out/virustotal.json | tee out/log
-          gh release upload "$tag" out/virustotal.json --clobber
+          # Branche à part, un seul commit remplacé à chaque fois : shields.io ne lit pas les fichiers des versions.
+          git init -q -b badges badges && cp out/virustotal.json badges/
+          git -C badges add -A
+          git -C badges -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Score VirusTotal de $tag"
+          git -C badges push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" badges
           link=$(grep '^https://' out/log || true)
           if [ -n "$link" ]; then
             gh release view "$tag" --json body --jq .body | sed '/^\*\*VirusTotal\*\*/d' > out/notes
