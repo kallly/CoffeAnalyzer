@@ -6,6 +6,8 @@ Application Android pour noter ses cafés (réglages, mesures, goût, photo), le
 - Les réglages du café précédent sont repris et signalés ; une case non mesurée reste vide.
 - Trois jeux de couleurs.
 
+**Installer** : [dernière version](https://github.com/kallly/coffeanalyzer/releases/latest), Android 8 ou plus récent.
+
 Développement : voir [CLAUDE.md](CLAUDE.md) et [docs/](docs/).
 
 Polices [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) et [Figtree](https://github.com/erikdkennedy/figtree), sous licence SIL OFL 1.1.
