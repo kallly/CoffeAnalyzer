@@ -6,6 +6,7 @@ Appli Android (Kotlin, Compose, Room) pour noter ses cafés, avec analyse locale
 - `catalog/` : critères, machines, arômes, conseils. **Source unique** pour l'appli et le serveur.
 - `android/core/` : Kotlin pur, sans Android (règles du formulaire, formats, calculs). Toute logique testable va ici.
 - `android/app/` : `data/` (Room, réglages, photos), `ui/<fonction>/`, `ui/components/`, `ui/theme/`.
+- `VERSION` : le changer dans `main` publie une version (skill `release-apk`, accord requis).
 - `server/` : analyse poussée, optionnelle (Python).
 - `docs/` : à lire seulement si le sujet s'y rapporte : `architecture.md`, `catalogue.md`, `design.md`, `serveur.md`.
 
