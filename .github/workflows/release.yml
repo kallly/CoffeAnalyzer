@@ -1,8 +1,8 @@
 name: Publication
-# Un tag vX.Y.Z publie l'APK signé (Releases) et l'image du serveur (GHCR).
+# Un tag vX.Y.Z (ou X.Y.Z) publie l'APK signé (Releases) et l'image du serveur (GHCR).
 on:
   push:
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+", "[0-9]+.[0-9]+.[0-9]+"]
 permissions:
   contents: read
 concurrency: { group: release, cancel-in-progress: false }
