@@ -7,5 +7,7 @@ description: Publier une version (APK signé dans Releases et image Docker du se
 3. Fusionner dans `main`. `release.yml` relance les tests, crée le tag et publie ; `versionCode` = X*10000 + Y*100 + Z. Sans changement de `VERSION`, rien n'est publié ; une version déjà sortie n'est jamais refaite.
 4. Vérifier la page Releases, et que l'image se télécharge sans connexion.
 
+`virustotal.yml` analyse ensuite l'APK (secret facultatif `VT_API_KEY`) : lire le résultat, ne jamais écrire un score à la main.
+
 Secrets GitHub (Settings > Secrets and variables > Actions) : `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`. La clé d'origine est chez l'auteur, jamais dans le dépôt. **Ne jamais en créer une nouvelle** : les téléphones refuseraient la mise à jour.
 Une base Room modifiée sans migration efface ou bloque les données des utilisateurs : vérifier `android/app/schemas/`.

@@ -1,0 +1,30 @@
+name: VirusTotal
+# Analyse l'APK de la dernière version et met à jour le badge du README. Secret facultatif : VT_API_KEY.
+on:
+  workflow_run: { workflows: [Publication], types: [completed], branches: [main] }
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/virustotal.yml, tools/virustotal.py]
+permissions:
+  contents: write
+concurrency: { group: virustotal, cancel-in-progress: true }
+jobs:
+  scan:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { GH_TOKEN: "${{ github.token }}", VT_API_KEY: "${{ secrets.VT_API_KEY }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          mkdir out && gh release download "$tag" --pattern '*.apk' --dir out
+          tools/virustotal.py out/*.apk out/virustotal.json | tee out/log
+          gh release upload "$tag" out/virustotal.json --clobber
+          link=$(grep '^https://' out/log || true)
+          if [ -n "$link" ]; then
+            gh release view "$tag" --json body --jq .body | sed '/^\*\*VirusTotal\*\*/d' > out/notes
+            printf '\n**VirusTotal** : [rapport complet](%s)\n' "$link" >> out/notes
+            gh release edit "$tag" --notes-file out/notes
+          fi
