@@ -159,7 +159,7 @@ fun AppNav(c: AppContainer, s: AppSettings, nav: NavHostController = rememberNav
     val again: (Brew) -> Unit = { b -> list.firstOrNull { it.id == b.machineId }?.let { m -> c.scope.launch { nav.navigate(Routes.BrewEdit(c.repository.startBrew(m, b).id)) { popUpTo<Routes.Home>() } } } }
     var sharing by remember { mutableStateOf<List<Brew>?>(null) }
     sharing?.let { sel ->
-        AppSheet({ sharing = null }) { SharePanel(sel.size, sel.sumOf { it.photos.size }, { files.share(sel, it); sharing = null }) { files.zip(sel); sharing = null } }
+        AppSheet({ sharing = null }) { SharePanel(sel.size, sel.sumOf { it.photos.size }, { files.share(sel, it); sharing = null }, { files.copy(sel); sharing = null }) { files.zip(sel); sharing = null } }
     }
 
     NavHost(nav, Routes.Home) {

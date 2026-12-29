@@ -1,6 +1,9 @@
 package io.github.kallly.coffeeanalyzer.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +28,7 @@ class FileActions(
     val restore: () -> Unit,
     val zip: (List<Brew>) -> Unit,
     val share: (List<Brew>, Boolean) -> Unit,
+    val copy: (List<Brew>) -> Unit,
 )
 
 /** Enregistrement par le sélecteur Android : la personne choisit l'emplacement, sans permission de stockage. */
@@ -53,6 +57,13 @@ fun rememberFileActions(c: AppContainer): FileActions {
         FileActions(
             { style = it; csv.launch("cafes-$today.csv") }, { backup.launch("coffeeanalyzer-$today.zip") }, { restore.launch(arrayOf("application/zip", "application/octet-stream")) },
             { l -> zipped = l.map { it.id }; zip.launch("cafes-$today.zip") }, { l, p -> run(null) { context.startActivity(c.exporter.shareIntent(l, p)); null } },
+            { l ->
+                // Depuis Android 13, le téléphone confirme lui-même la copie.
+                run(if (Build.VERSION.SDK_INT < 33) "Texte copié" else null) {
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("CoffeeAnalyzer", c.exporter.text(l)))
+                    null
+                }
+            },
         )
     }
 }

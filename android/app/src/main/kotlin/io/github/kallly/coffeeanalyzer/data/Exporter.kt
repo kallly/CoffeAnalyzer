@@ -48,9 +48,11 @@ class Exporter(private val context: Context, private val catalog: Catalog, priva
         out.use { it.write(CsvExport(library()).export(done, style).toByteArray()) }
     }
 
+    suspend fun text(brews: List<Brew>): String = withContext(Dispatchers.IO) { TextExport(library()).brews(brews) }
+
     /** Texte + photos vers une autre appli. Les photos passent par une copie temporaire, lisible par la seule appli choisie. */
     suspend fun shareIntent(brews: List<Brew>, withPhotos: Boolean): Intent = withContext(Dispatchers.IO) {
-        val text = TextExport(library()).brews(brews)
+        val text = text(brews)
         val uris = if (withPhotos) photoFiles(brews).map { (name, file) -> photos.uri(File(shareDir(), name).also { file.copyTo(it, true) }) } else emptyList()
         val send = Intent(if (uris.isEmpty()) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
             type = if (uris.isEmpty()) "text/plain" else "image/jpeg"
@@ -68,7 +70,7 @@ class Exporter(private val context: Context, private val catalog: Catalog, priva
     /** Texte + photos dans un ZIP à télécharger. */
     suspend fun zip(out: OutputStream, brews: List<Brew>) = withContext(Dispatchers.IO) {
         ZipOutputStream(out.buffered()).use { z ->
-            z.put("cafes.txt", TextExport(library()).brews(brews).byteInputStream())
+            z.put("cafes.txt", text(brews).byteInputStream())
             photoFiles(brews).forEach { (name, file) -> z.put("photos/$name", file.inputStream()) }
         }
     }

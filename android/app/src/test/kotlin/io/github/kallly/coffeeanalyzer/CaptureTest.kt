@@ -215,7 +215,9 @@ class CaptureTest {
 
     @Test fun analysisFew() = shot("analyse-debut") { Ana(AnalysisTab.LEVERS, listOf(f.sameA, f.sameB, f.sameC)) }
     @Test fun analysisEmpty() = shot("analyse-vide") { Ana(AnalysisTab.GOAL, emptyList()) }
-    @Test fun share() = sheet("envoi") { SharePanel(2, 3, {}) {} }
+    @Test fun share() = sheet("envoi") { SharePanel(2, 3, {}, {}) {} }
+    @Test fun shareNight() = sheet("envoi-nuit", ThemeChoice.NUIT) { SharePanel(1, 0, {}, {}) {} }
+    @Test @Config(fontScale = 1.5f) fun shareLarge() = sheet("envoi-grande-police") { SharePanel(2, 3, {}, {}) {} }
     @Test fun exportText() = File("../../docs/captures/exemple-export.txt").apply { parentFile!!.mkdirs() }.writeText(TextExport(lib).brews(same.take(2)))
 
     /** Photo dessinée : une tasse vue du dessus. */

@@ -48,6 +48,7 @@ object Icons {
     val Analysis = icon("analysis", "M12 3.5l7.4 4.25v8.5L12 20.5l-7.4-4.25v-8.5z", "M12 8l4 2.2-1 5-4.5.8L8 11z")
     val Undo = icon("undo", "M9 6L4.5 10.5 9 15", "M5 10.5h9a5 5 0 0 1 0 10h-3")
     val Share = icon("share", "M12 15V4M8 7.5L12 4l4 3.5", "M6 11H5v9h14v-9h-1")
+    val Copy = icon("copy", "M9 8.5h10.5V20H9z", "M15 8.5V4H4.5v11.5H9")
     val Filter = icon("filter", "M4 6h16M7 12h10M10 18h4")
     val Repeat = icon("repeat", "M5 11V9a2 2 0 0 1 2-2h11M15 4l3 3-3 3", "M19 13v2a2 2 0 0 1-2 2H6M9 20l-3-3 3-3")
     val Flag = icon("flag", "M5 12h14M12 5v14")

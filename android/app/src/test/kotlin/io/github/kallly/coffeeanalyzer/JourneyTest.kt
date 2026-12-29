@@ -1,6 +1,8 @@
 package io.github.kallly.coffeeanalyzer
 
+import android.content.ClipboardManager
 import android.content.Context
+import android.os.Looper
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import io.github.kallly.coffeeanalyzer.core.Bean
 import io.github.kallly.coffeeanalyzer.core.Brew
 import io.github.kallly.coffeeanalyzer.core.Entry
 import io.github.kallly.coffeeanalyzer.core.Machine
@@ -32,6 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 /** Parcours complet dans la vraie navigation, comme une personne qui découvre l'appli. */
 @RunWith(RobolectricTestRunner::class)
@@ -119,5 +123,27 @@ class JourneyTest {
         val (old, new) = runBlocking { container.repository.brews.first() }.sortedBy { it.startedAt }
         assertEquals(setOf("dose"), new.values.keys)
         assertEquals("40", old.text("bloom_time"))
+    }
+
+    @Test fun `copier le texte d'un cafe`() {
+        runBlocking {
+            container.settings.update { AppSettings(onboarded = true) }
+            container.repository.save(Machine("c", "chemex", "Chemex"))
+            container.repository.save(Bean("b", "Sidamo"))
+            container.repository.save(Brew("old", "c", "chemex", beanId = "b", values = mapOf("dose" to Entry("30")), note = "Très bon", startedAt = 1, finishedAt = 2))
+        }
+        rule.setContent {
+            val s by container.settings.flow.collectAsState(null)
+            s?.let { CoffeeTheme(it.theme) { AppNav(container, it) } }
+        }
+        waitText("Sidamo"); rule.onNodeWithText("Sidamo").performScrollTo().performClick()
+        waitDesc("Envoyer"); rule.onNodeWithContentDescription("Envoyer").performClick()
+        tap("Copier le texte")
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        rule.waitUntil(5000) { rule.waitForIdle(); shadowOf(Looper.getMainLooper()).idle(); clipboard.hasPrimaryClip() }
+        val text = clipboard.primaryClip!!.getItemAt(0).text.toString()
+        assertEquals(runBlocking { container.exporter.text(container.repository.brews.first()) }, text)
+        assert("30 g" in text && "Très bon" in text) { text }
+        rule.waitUntil(5000) { rule.onAllNodesWithText("Copier le texte").fetchSemanticsNodes().isEmpty() }
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -99,6 +100,16 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     Button(onClick, modifier.height(54.dp), enabled, shape = RoundedCornerShape(Radius.button), contentPadding = PaddingValues(horizontal = 24.dp)) {
         Text(text, style = MaterialTheme.typography.titleSmall.copy(fontSize = MaterialTheme.typography.bodyLarge.fontSize), maxLines = 1)
     }
+
+/** Deuxième action d'un panneau : visible, sans disputer la place à la première. */
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+    val p = LocalPalette.current
+    Button(onClick, modifier.heightIn(min = 54.dp), shape = RoundedCornerShape(Radius.button), colors = ButtonDefaults.buttonColors(p.chip, p.ink), contentPadding = PaddingValues(horizontal = 24.dp)) {
+        if (icon != null) AppIcon(icon, null, Modifier.padding(end = 8.dp), 20.dp, p.accent)
+        Text(text, style = MaterialTheme.typography.titleSmall.copy(fontSize = MaterialTheme.typography.bodyLarge.fontSize))
+    }
+}
 
 @Composable
 fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, danger: Boolean = false) {

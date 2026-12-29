@@ -58,6 +58,7 @@ import io.github.kallly.coffeeanalyzer.ui.components.RadarLegend
 import io.github.kallly.coffeeanalyzer.ui.components.RadarSeries
 import io.github.kallly.coffeeanalyzer.ui.components.RoundButton
 import io.github.kallly.coffeeanalyzer.ui.components.ScreenPadding
+import io.github.kallly.coffeeanalyzer.ui.components.SecondaryButton
 import io.github.kallly.coffeeanalyzer.ui.components.SeriesStyle
 import io.github.kallly.coffeeanalyzer.ui.components.TileGap
 import io.github.kallly.coffeeanalyzer.ui.components.TopBar
@@ -239,11 +240,12 @@ private fun DiffRow(label: String, values: List<String>, colors: List<androidx.c
 
 /** Choix avant l'envoi. */
 @Composable
-fun SharePanel(count: Int, photos: Int, onSend: (withPhotos: Boolean) -> Unit, onZip: () -> Unit) = Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
+fun SharePanel(count: Int, photos: Int, onSend: (withPhotos: Boolean) -> Unit, onCopy: () -> Unit, onZip: () -> Unit) = Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
     var with by remember { mutableStateOf(photos > 0) }
     Text(if (count == 1) "Envoyer ce café" else "Envoyer $count cafés", style = MaterialTheme.typography.headlineSmall)
     Hint("Un texte rédigé avec toutes les informations, prêt pour un ami ou un assistant.", Modifier.padding(top = 4.dp, bottom = 12.dp))
     if (photos > 0) Chip(if (photos == 1) "Avec la photo" else "Avec les $photos photos", with, { with = !with }, multi = true)
     PrimaryButton("Choisir l'appli", { onSend(with) }, Modifier.fillMaxWidth().padding(top = 16.dp))
+    SecondaryButton("Copier le texte", onCopy, Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), Icons.Copy)
     QuietButton(if (photos > 0) "Télécharger le texte et les photos (ZIP)" else "Télécharger en fichier (ZIP)", onZip, Modifier.fillMaxWidth())
 }
