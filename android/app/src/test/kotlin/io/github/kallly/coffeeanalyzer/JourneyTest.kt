@@ -74,7 +74,7 @@ class JourneyTest {
 
         // Ratio : inconnu tant que l'eau manque ; les repères s'ouvrent d'un appui.
         waitText("Quel ratio viser ?"); rule.onNodeWithText("Quel ratio viser ?").performScrollTo().performClick()
-        waitText("Classique"); waitText("Avec 16,5 g de café : 132 à 182 g d'eau")
+        waitText("Classique"); waitText("Avec 16,5 g de café"); waitText("132 à 182 g d'eau")
         Espresso.pressBack(); rule.waitUntil(5000) { rule.onAllNodesWithText("Classique").fetchSemanticsNodes().isEmpty() }
 
         tap("Continuer"); tapDesc("Augmenter : Durée totale"); waitDesc("Durée totale, 5 min")
@@ -136,13 +136,17 @@ class JourneyTest {
             container.settings.update { AppSettings(onboarded = true) }
             container.repository.save(Machine("c", "chemex", "Chemex"))
             container.repository.save(Bean("b", "Sidamo"))
-            container.repository.save(Brew("old", "c", "chemex", beanId = "b", values = mapOf("dose" to Entry("30")), note = "Très bon", startedAt = 1, finishedAt = 2))
+            container.repository.save(Brew("old", "c", "chemex", beanId = "b", values = mapOf("dose" to Entry("30"), "water" to Entry("500")), note = "Très bon", startedAt = 1, finishedAt = 2))
         }
         rule.setContent {
             val s by container.settings.flow.collectAsState(null)
             s?.let { CoffeeTheme(it.theme) { AppNav(container, it) } }
         }
         waitText("Sidamo"); rule.onNodeWithText("Sidamo").performScrollTo().performClick()
+        // Les repères de ratio s'ouvrent aussi depuis un café déjà noté.
+        waitText("Ratio équilibré"); rule.onNodeWithText("Ratio équilibré").performScrollTo().performClick()
+        waitText("33 à 42 g de café")
+        Espresso.pressBack(); rule.waitUntil(5000) { rule.onAllNodesWithText("Quel ratio ?").fetchSemanticsNodes().isEmpty() }
         waitDesc("Envoyer"); rule.onNodeWithContentDescription("Envoyer").performClick()
         tap("Copier le texte")
         val clipboard = context.getSystemService(ClipboardManager::class.java)

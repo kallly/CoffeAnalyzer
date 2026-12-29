@@ -36,8 +36,8 @@ import io.github.kallly.coffeeanalyzer.core.MachineType
 import io.github.kallly.coffeeanalyzer.core.Values
 import io.github.kallly.coffeeanalyzer.ui.theme.LocalPalette
 import io.github.kallly.coffeeanalyzer.ui.theme.Radius
+import java.util.Locale
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private const val START = 135f
@@ -67,13 +67,39 @@ fun RatioGauge(zones: Int, mark: Derived.RatioMark?, modifier: Modifier = Modifi
     }
 }
 
-/** Repères de la cafetière, avec les grammes correspondant à la dose du moment. */
+/** Ratio en un coup d'œil ; un appui ouvre les repères. */
+@Composable
+fun RatioCard(type: MachineType, values: Values, extra: String? = null, onClick: () -> Unit) {
+    if (type.ratios.isEmpty()) return
+    val mark = Derived.ratioMark(type, values)
+    CardBox(Modifier.fillMaxWidth(), onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            RatioGauge(type.ratios.size, mark)
+            Column(Modifier.weight(1f)) {
+                Text(mark?.let { "Ratio ${it.label.lowercase(Locale.FRENCH)}" } ?: "Quel ratio viser ?", style = MaterialTheme.typography.titleMedium)
+                Hint(mark?.let { "1 g de café pour ${Format.number(it.value)} g ${per(type)}" + extra?.let { e -> ", $e" }.orEmpty() } ?: type.ratios.joinToString(", ") { it.label }.lowercase(Locale.FRENCH).replaceFirstChar { it.uppercase() })
+            }
+            AppIcon(Icons.Next, "Voir les repères de ratio", tint = LocalPalette.current.muted)
+        }
+    }
+}
+
+private fun per(type: MachineType) = if (type.ratioWater == "yield") "en tasse" else "d'eau"
+
+@Composable
+private fun Example(label: String, value: String) = Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = LocalPalette.current.muted)
+    Text(value, Modifier.weight(1.15f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
+}
+
+/** Repères de la cafetière, avec deux exemples chacun : même café, ou même quantité d'eau. */
 @Composable
 fun RatioPanel(type: MachineType, values: Values) {
     val p = LocalPalette.current
     val mark = Derived.ratioMark(type, values)
     val dose = values["dose"]?.number?.takeIf { it > 0 }
-    val per = if (type.ratioWater == "yield") "en tasse" else "d'eau"
+    val water = values[type.ratioWater]?.number?.takeIf { it > 0 }
+    val per = per(type)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Quel ratio ?", style = MaterialTheme.typography.headlineSmall)
         Hint(if (mark == null) "Combien de grammes $per pour 1 g de café." else "Ton café : 1 g pour ${Format.number(mark.value)} g $per.")
@@ -92,7 +118,8 @@ fun RatioPanel(type: MachineType, values: Values) {
                     Text("1 pour ${Format.number(z.min)} à ${Format.number(z.max)}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
                 }
                 Hint(z.help, Modifier.padding(top = 2.dp))
-                if (dose != null) Text("Avec ${Format.number(dose)} g de café : ${(z.min * dose).roundToInt()} à ${(z.max * dose).roundToInt()} g $per", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium)
+                if (dose != null) Example("Avec ${Format.number(dose)} g de café", "${z.water(dose)} $per")
+                if (water != null) Example("Pour ${Format.number(water)} g $per", "${z.dose(water)} de café")
             }
         }
         Hint("Des repères courants, pas des règles : garde ce qui te plaît.")

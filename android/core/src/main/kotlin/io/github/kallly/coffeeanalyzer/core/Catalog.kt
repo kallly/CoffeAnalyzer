@@ -120,7 +120,19 @@ data class MachineOption(
 
 /** Repère de ratio : [min] à [max] g d'eau par gramme de café. */
 @Serializable
-data class RatioZone(val label: String, val min: Double, val max: Double, val help: String)
+data class RatioZone(val label: String, val min: Double, val max: Double, val help: String) {
+    /** Eau (ou boisson en tasse) à viser avec cette dose. */
+    fun water(dose: Double): String = span(min * dose, max * dose)
+
+    /** Café à moudre pour cette quantité d'eau (ou en tasse). */
+    fun dose(water: Double): String = span(water / max, water / min)
+
+    /** Au gramme près dès 30 g : plus précis n'aiderait pas à viser. */
+    private fun span(a: Double, b: Double): String {
+        val step = if (b < 30) 10.0 else 1.0
+        return listOf(a, b).joinToString(" à ") { Format.number(Math.round(it * step) / step) } + " g"
+    }
+}
 
 @Serializable
 enum class Stage {

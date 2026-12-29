@@ -64,7 +64,7 @@ import io.github.kallly.coffeeanalyzer.ui.components.MenuRow
 import io.github.kallly.coffeeanalyzer.ui.components.PrimaryButton
 import io.github.kallly.coffeeanalyzer.ui.components.QuietButton
 import io.github.kallly.coffeeanalyzer.ui.components.RatingPicker
-import io.github.kallly.coffeeanalyzer.ui.components.RatioGauge
+import io.github.kallly.coffeeanalyzer.ui.components.RatioCard
 import io.github.kallly.coffeeanalyzer.ui.components.RatioPanel
 import io.github.kallly.coffeeanalyzer.ui.components.RoundButton
 import io.github.kallly.coffeeanalyzer.ui.components.ScreenPadding
@@ -173,7 +173,7 @@ private fun PrepStage(ui: BrewUi, ctx: TileContext, actions: BrewActions, onRati
     val active = ui.grinders.filter { !it.archived }
     if (active.size > 1 && fields.any { it.id == "grind" }) ChipGroup(active.map { io.github.kallly.coffeeanalyzer.core.Option(it.id, it.name) }, ui.brew.grinderId, { if (it != null) actions.grinder(it) })
     TileGrid(fields.filterNot { it.spec.more }, ui.brew.values, ctx, actions.set)
-    RatioCard(ui, null, onRatio)
+    RatioRow(ui, null, onRatio)
     MoreSection(fields.filter { it.spec.more }, ui, ctx, actions)
 }
 
@@ -219,23 +219,11 @@ private fun Legend(ui: BrewUi) {
 
 fun shortDate(ms: Long): String = DateTimeFormatter.ofPattern("d MMM", Locale.FRENCH).format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
 
-/** Ratio en un coup d'œil ; un appui ouvre les repères. Absent si la cafetière ne demande pas la dose ou l'eau. */
+/** Absent si la cafetière ne demande pas la dose ou l'eau. */
 @Composable
-private fun RatioCard(ui: BrewUi, extra: String?, onClick: () -> Unit) {
+private fun RatioRow(ui: BrewUi, extra: String?, onClick: () -> Unit) {
     val asked = Stage.entries.flatMap { ui.fields(it) }.map { it.id }
-    if (ui.type.ratios.isEmpty() || "dose" !in asked || ui.type.ratioWater !in asked) return
-    val mark = Derived.ratioMark(ui.type, ui.brew.values)
-    val per = if (ui.type.ratioWater == "yield") "en tasse" else "d'eau"
-    CardBox(Modifier.fillMaxWidth(), onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            RatioGauge(ui.type.ratios.size, mark)
-            Column(Modifier.weight(1f)) {
-                Text(mark?.let { "Ratio ${it.label.lowercase(Locale.FRENCH)}" } ?: "Quel ratio viser ?", style = MaterialTheme.typography.titleMedium)
-                Hint(mark?.let { "1 g de café pour ${Format.number(it.value)} g $per" + extra?.let { e -> ", $e" }.orEmpty() } ?: ui.type.ratios.joinToString(", ") { it.label }.lowercase(Locale.FRENCH).replaceFirstChar { it.uppercase() })
-            }
-            AppIcon(Icons.Next, "Voir les repères de ratio", tint = LocalPalette.current.muted)
-        }
-    }
+    if ("dose" in asked && ui.type.ratioWater in asked) RatioCard(ui.type, ui.brew.values, extra, onClick)
 }
 
 /** Réglages secondaires : résumés en une phrase quand ils sont repliés, pour les vérifier sans les ouvrir. */
@@ -260,7 +248,7 @@ private fun MoreSection(fields: List<FormField>, ui: BrewUi, ctx: TileContext, a
 private fun DuringStage(ui: BrewUi, ctx: TileContext, actions: BrewActions, onRatio: () -> Unit) {
     Hint("Laisse vide ce que tu n'as pas mesuré : l'analyse l'ignorera.", Modifier.padding(horizontal = 2.dp))
     TileGrid(ui.fields(Stage.DURING), ui.brew.values, ctx, actions.set)
-    if (ui.type.ratioWater == "yield") RatioCard(ui, Derived.flow(ui.brew.values)?.let { "${Format.number(Math.round(it * 10) / 10.0)} g/s" }, onRatio)
+    if (ui.type.ratioWater == "yield") RatioRow(ui, Derived.flow(ui.brew.values)?.let { "${Format.number(Math.round(it * 10) / 10.0)} g/s" }, onRatio)
 }
 
 @Composable

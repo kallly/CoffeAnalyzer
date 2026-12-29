@@ -52,10 +52,13 @@ import io.github.kallly.coffeeanalyzer.ui.components.Hint
 import io.github.kallly.coffeeanalyzer.ui.components.Icons
 import io.github.kallly.coffeeanalyzer.ui.components.MenuRow
 import io.github.kallly.coffeeanalyzer.ui.components.PrimaryButton
+import io.github.kallly.coffeeanalyzer.ui.components.AppSheet
 import io.github.kallly.coffeeanalyzer.ui.components.QuietButton
 import io.github.kallly.coffeeanalyzer.ui.components.Radar
 import io.github.kallly.coffeeanalyzer.ui.components.RadarLegend
 import io.github.kallly.coffeeanalyzer.ui.components.RadarSeries
+import io.github.kallly.coffeeanalyzer.ui.components.RatioCard
+import io.github.kallly.coffeeanalyzer.ui.components.RatioPanel
 import io.github.kallly.coffeeanalyzer.ui.components.RoundButton
 import io.github.kallly.coffeeanalyzer.ui.components.ScreenPadding
 import io.github.kallly.coffeeanalyzer.ui.components.SecondaryButton
@@ -84,6 +87,8 @@ fun BrewDetailScreen(b: Brew, lib: Library, same: List<Brew>, a: DetailActions, 
     val catalog = lib.catalog
     val type = catalog.type(b.typeId)
     var confirm by remember { mutableStateOf(false) }
+    var ratio by remember { mutableStateOf(false) }
+    if (ratio) AppSheet({ ratio = false }) { RatioPanel(type, b.values) }
     Column(Modifier.fillMaxSize().background(p.background)) {
         TopBar(lib.bean(b)?.name ?: lib.machineName(b), a.back, b.localTime.format(fullDay).replaceFirstChar { it.uppercase() }) {
             RoundButton(Icons.Edit, "Modifier", a.edit)
@@ -114,7 +119,8 @@ fun BrewDetailScreen(b: Brew, lib: Library, same: List<Brew>, a: DetailActions, 
             trial?.let { TrialCard(it, lib) { a.group(listOf(it.base.id, b.id)) } }
             if (same.size > 1) CardBox(Modifier.fillMaxWidth()) { MenuRow("${same.size} fois la même recette", ratingRange(same).replaceFirstChar { it.uppercase() }, { a.group(same.map { it.id }) }) }
             lib.bean(b)?.let { bean -> CardBox(Modifier.fillMaxWidth()) { Text(bean.fullName, style = MaterialTheme.typography.titleLarge); beanDetail(bean, lib.format, b.startedAt)?.let { Hint(it) } } }
-            Section("Préparation", type.fields(Stage.PREP).map { (it.label ?: catalog.criterion(it.criterionId).label) to catalog.criterion(it.criterionId) }, b, lib, Derived.ratioMark(type, b.values)?.let { "Ratio calculé" to "1 pour ${Format.number(it.value)}" + (if (it.label.isEmpty()) "" else ", ${it.label.lowercase(Locale.FRENCH)}") })
+            Section("Préparation", type.fields(Stage.PREP).map { (it.label ?: catalog.criterion(it.criterionId).label) to catalog.criterion(it.criterionId) }, b, lib)
+            if (Derived.ratio(type, b.values) != null) RatioCard(type, b.values) { ratio = true }
             Section("Pendant et en tasse", (type.during + type.cup).map { (it.label ?: catalog.criterion(it.criterionId).label) to catalog.criterion(it.criterionId) }, b, lib)
             QuietButton("Supprimer ce café", { confirm = true }, icon = Icons.Trash, danger = true)
         }
@@ -146,8 +152,8 @@ private fun TrialCard(t: Trial, lib: Library, onCompare: () -> Unit) = CardBox(M
 }
 
 @Composable
-private fun Section(title: String, items: List<Pair<String, Criterion>>, b: Brew, lib: Library, extra: Pair<String, String>? = null) {
-    val rows = items.mapNotNull { (l, c) -> lib.value(c, b)?.let { l to it } } + listOfNotNull(extra)
+private fun Section(title: String, items: List<Pair<String, Criterion>>, b: Brew, lib: Library) {
+    val rows = items.mapNotNull { (l, c) -> lib.value(c, b)?.let { l to it } }
     if (rows.isEmpty()) return
     CardBox(Modifier.fillMaxWidth()) {
         Text(title, Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.titleLarge)

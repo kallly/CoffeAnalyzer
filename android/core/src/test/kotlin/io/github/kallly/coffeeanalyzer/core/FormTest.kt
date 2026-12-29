@@ -56,6 +56,14 @@ class FormTest {
         assertNull(Derived.ratioMark(catalog.type("espresso"), mapOf("dose" to Entry("18"))))
     }
 
+    @Test fun `ratio, meme cafe ou meme tasse`() {
+        val (ristretto, espresso, _) = catalog.type("espresso").ratios
+        assertEquals("14,1 à 23,5 g", espresso.water(9.4))
+        assertEquals("13,8 à 22,9 g", espresso.dose(34.4))
+        assertEquals("23 à 34 g", ristretto.dose(34.4))
+        assertEquals("450 à 510 g", catalog.type("chemex").ratios[1].water(30.0))
+    }
+
     @Test fun `critere masque ni affiche ni repris`() {
         val m = onOff.copy(hidden = setOf("dose"))
         assertFalse("dose" in ids(m, Stage.PREP))
