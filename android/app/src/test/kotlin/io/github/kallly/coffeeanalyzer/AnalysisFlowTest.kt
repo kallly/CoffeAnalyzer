@@ -52,7 +52,8 @@ class AnalysisFlowTest {
         rule.setContent {
             CoffeeTheme { AnalysisScreen(Library(Catalog.default, f.machines, listOf(f.grinder), f.beans, Format(Catalog.default)), Recipes(Catalog.default, listOf(f.grinder)), listOf(first), AnalysisActions(attempt = { plans += it })) }
         }
-        rule.onNodeWithText("Corrige : écoulement trop rapide.").assertExists()
+        rule.onNodeWithText("Peut corriger : écoulement trop rapide.").assertExists()
+        rule.onNodeWithText("C'est un essai, pas une garantie.").assertExists()
         rule.onNodeWithText("Essayer ce changement").performScrollTo().performClick()
         assertEquals(setOf("grind"), plans.single().changes.keys)
         assertEquals("f1", plans.single().base.id)

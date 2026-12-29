@@ -219,7 +219,7 @@ private fun Goal(lib: Library, recipes: Recipes, brews: List<Brew>, analysis: An
             Text((if (g.missing > 0) "Pas assez : " else "En trop : ") + low(g.criterion.shortLabel) + ".", Modifier.padding(top = 8.dp))
         }
         if (steps.isNotEmpty()) StepPicker(steps, a)
-        else if (near) found.firstOrNull()?.let { Hint("Pour affiner ensuite : ${low(it.label)}, de ${it.fromText} à ${it.toText}.", Modifier.padding(top = 2.dp)) }
+        else if (near) found.firstOrNull()?.let { Hint("Pour affiner ensuite, sans garantie : ${low(it.label)}, de ${it.fromText} à ${it.toText}.", Modifier.padding(top = 2.dp)) }
         else if (result.gap != null) Hint("Aucun changement connu et pas encore essayé ne va clairement vers ce goût. L'onglet « Essayer » aide à en découvrir.", Modifier.padding(top = 4.dp))
         val (settings, aims) = result.lines.partition { it.factor.setting }
         Text(if (steps.isEmpty()) "Réglages" else "Réglages de départ", Modifier.padding(top = 20.dp), style = MaterialTheme.typography.titleMedium)
@@ -240,7 +240,7 @@ private fun StepPicker(steps: List<Step>, a: AnalysisActions) {
     var picked by remember(steps) { mutableStateOf(0) }
     val s = steps[picked.coerceAtMost(steps.lastIndex)]
     Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(Radius.tile)).background(p.chip).padding(14.dp)) {
-        Text("Pour t'en rapprocher", style = MaterialTheme.typography.titleMedium)
+        Text("Un essai pour t'en rapprocher", style = MaterialTheme.typography.titleMedium)
         Text(s.label, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelMedium, color = p.muted)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(s.fromText, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, color = p.muted)
@@ -248,10 +248,11 @@ private fun StepPicker(steps: List<Step>, a: AnalysisActions) {
             Text(s.toText, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge, color = p.accent)
         }
         fun list(l: List<Pair<Criterion, Int>>) = l.joinToString(", ") { (c, way) -> "${low(c.shortLabel)} en ${if (way > 0) "hausse" else "baisse"}" }
-        s.fixes?.let { Text("Corrige : ${low(it)}.", Modifier.padding(top = 8.dp)) }
-        if (s.helps.isNotEmpty()) Text("Attendu : ${list(s.helps)}.", Modifier.padding(top = if (s.fixes == null) 8.dp else 2.dp))
+        s.fixes?.let { Text("Peut corriger : ${low(it)}.", Modifier.padding(top = 8.dp)) }
+        if (s.helps.isNotEmpty()) Text("Effet possible : ${list(s.helps)}.", Modifier.padding(top = if (s.fixes == null) 8.dp else 2.dp))
         if (s.watch.isNotEmpty()) Text("À surveiller : ${list(s.watch)}.", Modifier.padding(top = 2.dp))
-        Hint(if (s.seen != null) "Vu sur ${cups(s.seen!!)} à toi." else "Repère général, à vérifier chez toi.", Modifier.padding(top = 4.dp))
+        Text("C'est un essai, pas une garantie.", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall)
+        Hint(if (s.seen != null) "Tendance vue sur ${cups(s.seen!!)} à toi : le prochain peut être différent." else "Basé sur un repère général : ton café, ton moulin et ta machine peuvent réagir autrement.", Modifier.padding(top = 2.dp))
         if (s.aim) Hint("Garde les mêmes réglages et arrête la tasse à ${s.toText}.")
         PrimaryButton("Essayer ce changement", { if (s.aim) a.again(s.base) else a.attempt(s.plan) }, Modifier.fillMaxWidth().padding(top = 12.dp))
     }
