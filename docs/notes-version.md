@@ -1,8 +1,7 @@
-Nouveau : **choisis les questions que tu veux voir**.
+Nouveau : **copier le texte** et **repères de ratio**.
 
-- Réglages > Questions affichées : masque ce que tu ne veux pas noter (préinfusion, type d'eau, défauts…), sur toutes tes cafetières d'un coup.
-- Une question masquée n'apparaît plus et reste vide. Ce que tu as déjà noté est gardé.
-- Pour une seule cafetière : ouvre-la dans les réglages.
+- Envoyer > Copier le texte : colle ton café où tu veux, par exemple dans un assistant sur le web.
+- Le ratio a son petit cadran et son nom : ristretto, expresso, lungo… Un appui ouvre les repères, avec les grammes à viser pour ta dose. Chaque cafetière a les siens.
 
 L'appli se met à jour par-dessus l'ancienne, sans perdre tes cafés.
 
