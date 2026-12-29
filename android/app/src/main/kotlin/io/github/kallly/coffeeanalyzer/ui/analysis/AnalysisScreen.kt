@@ -50,6 +50,8 @@ import io.github.kallly.coffeeanalyzer.core.Period
 import io.github.kallly.coffeeanalyzer.core.Scope
 import io.github.kallly.coffeeanalyzer.data.Advisor
 import io.github.kallly.coffeeanalyzer.core.Recipes
+import io.github.kallly.coffeeanalyzer.core.Step
+import io.github.kallly.coffeeanalyzer.core.Toward
 import io.github.kallly.coffeeanalyzer.core.ValueType
 import io.github.kallly.coffeeanalyzer.core.VariationAsk
 import io.github.kallly.coffeeanalyzer.core.Variations
@@ -78,6 +80,7 @@ import io.github.kallly.coffeeanalyzer.ui.history.FilterButton
 import io.github.kallly.coffeeanalyzer.ui.history.dayFormat
 import io.github.kallly.coffeeanalyzer.ui.history.ratingRange
 import io.github.kallly.coffeeanalyzer.ui.theme.LocalPalette
+import io.github.kallly.coffeeanalyzer.ui.theme.Radius
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -145,7 +148,7 @@ fun AnalysisScreen(lib: Library, recipes: Recipes, brews: List<Brew>, a: Analysi
             val levers by produceState<Analysis.Levers?>(null, analysis) { value = null; value = withContext(compute) { analysis.levers() } }
 
             when (tab) {
-                AnalysisTab.GOAL -> Goal(lib, analysis, levers, a) { target, aromas -> advisor?.let { PerfectCard(lib, it, PerfectAsk(machine, shown.map { b -> b.id }, target, aromas), shown, a) } }
+                AnalysisTab.GOAL -> Goal(lib, recipes, done, analysis, levers, a) { target, aromas -> advisor?.let { PerfectCard(lib, it, PerfectAsk(machine, shown.map { b -> b.id }, target, aromas), shown, a) } }
                 AnalysisTab.LEVERS -> { Levers(levers); advisor?.let { InsightCard(lib, it, Scope(machine, shown.map { b -> b.id }), shown, a) } }
                 AnalysisTab.REGULAR -> Regular(lib, analysis, a)
                 AnalysisTab.TRY -> Try(lib, recipes, shown, machine, keep, a, advisor, tolerances)
@@ -166,7 +169,7 @@ internal fun ConfidenceLine(c: Confidence, detail: String) = Row(Modifier.paddin
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Goal(lib: Library, analysis: Analysis, levers: Analysis.Levers?, a: AnalysisActions, server: @Composable (Map<String, Double>, List<String>) -> Unit) {
+private fun Goal(lib: Library, recipes: Recipes, brews: List<Brew>, analysis: Analysis, levers: Analysis.Levers?, a: AnalysisActions, server: @Composable (Map<String, Double>, List<String>) -> Unit) {
     val p = LocalPalette.current
     val axes = lib.catalog.radar
     val profiles = lib.catalog.taste.profiles
@@ -175,6 +178,14 @@ private fun Goal(lib: Library, analysis: Analysis, levers: Analysis.Levers?, a: 
     var aromas by rememberSaveable { mutableStateOf(profiles.first().aromas) }
     var fine by rememberSaveable { mutableStateOf(false) }
     val result = remember(analysis, values, aromas) { analysis.search(axes.mapIndexed { i, c -> c.id to values[i] }.toMap(), aromas.toSet()) }
+    val found = remember(result, levers, brews) {
+        val s = result?.let { Toward(lib, recipes).steps(it.closest, axes.mapIndexed { i, c -> c.id to values[i] }.toMap(), brews, levers?.found.orEmpty()) }.orEmpty()
+        // Déjà au goût voulu : on ne propose un changement que pour corriger un problème.
+        if (result?.gap != null) s else s.filter { it.fixes != null }
+    }
+    // Déjà très proche : le refaire d'abord, le changement n'est qu'une finition.
+    val near = result != null && result.distance <= .6 && found.none { it.fixes != null }
+    val steps = if (near) emptyList() else found
     fun move(i: Int, v: Double) { val s = round(v * 2) / 2; if (values[i] != s) { values = values.toMutableList().also { it[i] = s }; profile = null } }
 
     CardBox(Modifier.fillMaxWidth()) {
@@ -201,22 +212,53 @@ private fun Goal(lib: Library, analysis: Analysis, levers: Analysis.Levers?, a: 
         return
     }
     CardBox(Modifier.fillMaxWidth()) {
-        Text(if (result.far) "Pas encore obtenu : pars du plus proche" else "Refais ce café", style = MaterialTheme.typography.titleLarge)
+        Text(when { result.far -> "Pas encore obtenu : pars du plus proche"; steps.isNotEmpty() -> "Presque : pars de ce café"; else -> "Refais ce café" }, style = MaterialTheme.typography.titleLarge)
         Hint("${lib.bean(result.closest)?.name ?: "Café non précisé"}, ${result.closest.localTime.format(dayFormat)}" + (result.closest.number("rating")?.let { ", noté ${Format.number(it)}/10" } ?: ""))
         ConfidenceLine(result.confidence, "${low(result.closeness)}, comparé à ${cups(result.compared)}")
         result.gap?.let { g ->
-            val help = levers?.found?.firstOrNull { it.taste.id == g.criterion.id }
-            Text((if (g.missing > 0) "Pas assez : " else "En trop : ") + low(g.criterion.shortLabel) + if (help != null) ". Pour corriger : ${low(direction(help.factor, (g.missing > 0) == (help.effect > 0)))}." else ".", Modifier.padding(top = 8.dp))
+            Text((if (g.missing > 0) "Pas assez : " else "En trop : ") + low(g.criterion.shortLabel) + ".", Modifier.padding(top = 8.dp))
         }
+        if (steps.isNotEmpty()) StepPicker(steps, a)
+        else if (near) found.firstOrNull()?.let { Hint("Pour affiner ensuite : ${low(it.label)}, de ${it.fromText} à ${it.toText}.", Modifier.padding(top = 2.dp)) }
+        else if (result.gap != null) Hint("Aucun changement connu et pas encore essayé ne va clairement vers ce goût. L'onglet « Essayer » aide à en découvrir.", Modifier.padding(top = 4.dp))
         val (settings, aims) = result.lines.partition { it.factor.setting }
-        Text("Réglages", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
-        settings.forEach { RecipeLine(it) }
-        if (aims.isNotEmpty()) { Text("À viser pendant la préparation", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium); aims.forEach { RecipeLine(it) } }
+        Text(if (steps.isEmpty()) "Réglages" else "Réglages de départ", Modifier.padding(top = 20.dp), style = MaterialTheme.typography.titleMedium)
+        settings.forEach { RecipeLine(it, result.compared) }
+        if (aims.isNotEmpty()) { Text(if (steps.isEmpty()) "À viser pendant la préparation" else "Ce que ça donnait", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium); aims.forEach { RecipeLine(it, result.compared) } }
         if (result.lines.any { it.at != null && !it.neverVaried }) RadarBarLegend(result.near.size)
-        PrimaryButton("Faire ce café", { a.again(result.closest) }, Modifier.fillMaxWidth().padding(top = 14.dp))
+        if (steps.isEmpty()) PrimaryButton("Faire ce café", { a.again(result.closest) }, Modifier.fillMaxWidth().padding(top = 14.dp))
+        else QuietButton("Refaire à l'identique", { a.again(result.closest) }, Modifier.fillMaxWidth().padding(top = 10.dp), icon = Icons.Repeat)
         QuietButton("Voir sa fiche", { a.open(result.closest.id) }, Modifier.fillMaxWidth())
     }
     server(axes.mapIndexed { i, c -> c.id to values[i] }.toMap(), aromas)
+}
+
+/** Un changement à la fois vers le goût cherché, le plus utile d'abord. */
+@Composable
+private fun StepPicker(steps: List<Step>, a: AnalysisActions) {
+    val p = LocalPalette.current
+    var picked by remember(steps) { mutableStateOf(0) }
+    val s = steps[picked.coerceAtMost(steps.lastIndex)]
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(Radius.tile)).background(p.chip).padding(14.dp)) {
+        Text("Pour t'en rapprocher", style = MaterialTheme.typography.titleMedium)
+        Text(s.label, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelMedium, color = p.muted)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(s.fromText, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, color = p.muted)
+            AppIcon(Icons.Next, "devient", tint = p.muted)
+            Text(s.toText, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleLarge, color = p.accent)
+        }
+        fun list(l: List<Pair<Criterion, Int>>) = l.joinToString(", ") { (c, way) -> "${low(c.shortLabel)} en ${if (way > 0) "hausse" else "baisse"}" }
+        s.fixes?.let { Text("Corrige : ${low(it)}.", Modifier.padding(top = 8.dp)) }
+        if (s.helps.isNotEmpty()) Text("Attendu : ${list(s.helps)}.", Modifier.padding(top = if (s.fixes == null) 8.dp else 2.dp))
+        if (s.watch.isNotEmpty()) Text("À surveiller : ${list(s.watch)}.", Modifier.padding(top = 2.dp))
+        Hint(if (s.seen != null) "Vu sur ${cups(s.seen!!)} à toi." else "Repère général, à vérifier chez toi.", Modifier.padding(top = 4.dp))
+        if (s.aim) Hint("Garde les mêmes réglages et arrête la tasse à ${s.toText}.")
+        PrimaryButton("Essayer ce changement", { if (s.aim) a.again(s.base) else a.attempt(s.plan) }, Modifier.fillMaxWidth().padding(top = 12.dp))
+    }
+    if (steps.size > 1) {
+        Hint("Une seule chose à la fois. Autres pistes :", Modifier.padding(top = 10.dp, bottom = 6.dp))
+        ChipGroup(steps.mapIndexed { i, o -> Option("$i", o.label) }, "$picked", { if (it != null) picked = it.toInt() })
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -230,7 +272,7 @@ private fun RadarBarLegend(near: Int) = FlowRow(Modifier.padding(top = 14.dp), h
 }
 
 @Composable
-private fun RecipeLine(l: Analysis.Line) = Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+private fun RecipeLine(l: Analysis.Line, compared: Int) = Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
     val p = LocalPalette.current
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(l.factor.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.muted)
@@ -252,7 +294,7 @@ private fun RecipeLine(l: Analysis.Line) = Column(Modifier.fillMaxWidth().paddin
         }
     }
     when {
-        l.neverVaried -> Hint("Toujours pareil jusqu'ici")
+        l.neverVaried -> if (compared > 1) Hint("Toujours pareil jusqu'ici")
         l.loose -> Hint("Compte peu pour ce goût")
         at == null && l.zoneText != null -> Hint("Marche aussi : ${low(l.zoneText!!)}")
     }

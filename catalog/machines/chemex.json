@@ -32,7 +32,7 @@
   "during": [
     {"c": "time_total", "start": 240},
     {"c": "yield", "start": 440},
-    {"c": "flow_filter"},
+    {"c": "flow_filter", "fix": {"fast": {"grind": -1}, "slow": {"grind": 1}, "clogged": {"grind": 1}}},
     {"c": "bed"}
   ],
   "cup": [

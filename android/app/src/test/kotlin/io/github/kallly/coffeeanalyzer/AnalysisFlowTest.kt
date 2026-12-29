@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import io.github.kallly.coffeeanalyzer.core.Catalog
 import io.github.kallly.coffeeanalyzer.core.Format
@@ -43,6 +44,18 @@ class AnalysisFlowTest {
         rule.onNode(hasContentDescription("Ce que tu cherches : Acidité 5", substring = true)).assertExists()
         rule.onNodeWithText("Corsé").performClick()
         rule.onNode(hasContentDescription("Ce que tu cherches : Acidité 1,", substring = true)).assertExists()
+    }
+
+    @Test fun `le changement propose vers la cible part dans le prochain cafe`() {
+        val first = f.espressoDraft.copy(id = "f1", finishedAt = f.espressoDraft.startedAt, values = f.espressoDraft.values + mapOf("flow_espresso" to "fast", "acidity" to "3", "aroma" to "3", "sweetness" to "3", "finish" to "3", "body" to "0", "bitterness" to "2").mapValues { io.github.kallly.coffeeanalyzer.core.Entry(it.value) })
+        val plans = mutableListOf<io.github.kallly.coffeeanalyzer.core.BrewPlan>()
+        rule.setContent {
+            CoffeeTheme { AnalysisScreen(Library(Catalog.default, f.machines, listOf(f.grinder), f.beans, Format(Catalog.default)), Recipes(Catalog.default, listOf(f.grinder)), listOf(first), AnalysisActions(attempt = { plans += it })) }
+        }
+        rule.onNodeWithText("Corrige : écoulement trop rapide.").assertExists()
+        rule.onNodeWithText("Essayer ce changement").performScrollTo().performClick()
+        assertEquals(setOf("grind"), plans.single().changes.keys)
+        assertEquals("f1", plans.single().base.id)
     }
 
     @Test fun `supprimer marque, se ravise, puis valide`() {

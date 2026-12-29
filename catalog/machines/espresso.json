@@ -42,7 +42,7 @@
     {"c": "temp_read", "cap": true},
     {"c": "pressure_read", "cap": true},
     {"c": "time_first", "start": 7},
-    {"c": "flow_espresso"}
+    {"c": "flow_espresso", "fix": {"fast": {"grind": -1}, "drip": {"grind": 1}}}
   ],
   "cup": [
     {"c": "crema_amount"},

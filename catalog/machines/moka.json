@@ -37,7 +37,7 @@
     {"c": "time_total", "start": 300},
     {"c": "time_first", "start": 200, "label": "Première sortie"},
     {"c": "yield", "start": 120},
-    {"c": "flow_moka"}
+    {"c": "flow_moka", "fix": {"spurts": {"heat": -1}}}
   ],
   "cup": [
     {"c": "oil"},

@@ -53,6 +53,13 @@ for m in idx["machines"]:
             opts = {o["id"] for o in c.get("options", [])}
             check(set(f.get("avoid", []) + f.get("options", [])) <= opts, f"{m}/{f['c']}: option inconnue")
 t = load("taste.json")
+for i, c in ids.items():
+    check(set(c.get("effects", {})) <= set(t["radar"]) and all(c["effects"].values() if "effects" in c else []), f"{i}: effects invalide")
+for m in idx["machines"]:
+    d = load(f"machines/{m}.json")
+    for f in d["during"]:
+        for o, fix in f.get("fix", {}).items():
+            check(o in {x["id"] for x in ids[f["c"]].get("options", [])} and set(fix) <= {x["c"] for x in d["prep"]} and set(fix.values()) <= {-1, 1}, f"{m}/{f['c']}: fix invalide")
 check(set(t["radar"]) <= set(ids), "radar: critère inconnu")
 fam = {a["id"] for a in t["aromas"]}
 for p in t["profiles"]:

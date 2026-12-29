@@ -175,6 +175,11 @@ class CaptureTest {
     @Composable
     private fun Ana(tab: AnalysisTab, brews: List<Brew> = f.simulated) = Column { AnalysisScreen(lib, recipes, brews, AnalysisActions(), Modifier.weight(1f), tab, Dispatchers.Unconfined); TabBar(Tab.ANALYSIS) {} }
     @Test @Config(qualifiers = "+h1750dp") fun analysisGoal() = shot("analyse-gout") { Ana(AnalysisTab.GOAL) }
+    /** Premier café, trop rapide et sans corps : il faut dire quoi changer. */
+    private val firstShot = f.espressoDraft.copy(id = "f1", finishedAt = f.espressoDraft.startedAt, values = f.espressoDraft.values + mapOf("yield" to 61, "time_total" to 14, "flow_espresso" to "fast", "acidity" to 3, "aroma" to 3, "sweetness" to 2, "finish" to 3, "body" to 1, "bitterness" to 2, "rating" to 5).mapValues { io.github.kallly.coffeeanalyzer.core.Entry("${it.value}") })
+    @Test @Config(qualifiers = "+h1600dp") fun goalFirst() = shot("analyse-cible") { Ana(AnalysisTab.GOAL, listOf(firstShot)) }
+    @Test @Config(qualifiers = "+h1600dp") fun goalFirstNight() = shot("analyse-cible-nuit", ThemeChoice.NUIT) { Ana(AnalysisTab.GOAL, listOf(firstShot)) }
+    @Test @Config(fontScale = 1.5f, qualifiers = "+h2100dp") fun goalFirstLarge() = shot("analyse-cible-grande-police") { Ana(AnalysisTab.GOAL, listOf(firstShot)) }
     @Test fun analysisGoalNight() = shot("analyse-gout-nuit", ThemeChoice.NUIT) { Ana(AnalysisTab.GOAL) }
     @Test @Config(fontScale = 1.5f, qualifiers = "+h1500dp") fun analysisGoalLarge() = shot("analyse-gout-grande-police") { Ana(AnalysisTab.GOAL) }
     @Test @Config(qualifiers = "+h1400dp") fun analysisLevers() = shot("analyse-leviers") { Ana(AnalysisTab.LEVERS) }

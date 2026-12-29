@@ -48,7 +48,7 @@ class Variations(private val lib: Library, private val recipes: Recipes) {
     /** Vrai si [x] est du même côté du départ que [to]. */
     private fun closer(x: Double?, to: Double?, now: Double?) = x != null && to != null && now != null && (x - now) * (to - now) > 0
 
-    private fun options(f: FormField, now: String, base: Brew, machine: Machine): List<String> {
+    internal fun options(f: FormField, now: String, base: Brew, machine: Machine): List<String> {
         val delta = f.spec.delta ?: return emptyList()
         val c = f.criterion
         val n = now.toDoubleOrNull()

@@ -68,6 +68,8 @@ data class Criterion(
     val lowLabel: String? = null,
     val highLabel: String? = null,
     val section: String? = null,
+    /** Effet général d'une hausse sur les goûts du radar, de -2 à 2. */
+    val effects: Map<String, Int> = emptyMap(),
     /** Cases qui se masquent ensemble (ex. « Préinfusion »). */
     val group: String? = null,
 ) {
@@ -94,6 +96,8 @@ data class Field(
     /** Bornes prudentes des variations proposées. */
     val safe: List<Double> = emptyList(),
     val safeBy: Map<String, Map<String, List<Double>>> = emptyMap(),
+    /** Réglage à corriger (-1 ou 1) selon l'option observée. */
+    val fix: Map<String, Map<String, Int>> = emptyMap(),
     /** Taille d'une variation ; absent = jamais proposé en variation. */
     val delta: Double? = null,
     /** Options jamais proposées en variation. */

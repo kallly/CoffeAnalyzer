@@ -32,7 +32,7 @@
   "during": [
     {"c": "time_total", "start": 270},
     {"c": "yield", "start": 430},
-    {"c": "plunge_resistance"}
+    {"c": "plunge_resistance", "fix": {"hard": {"grind": 1}, "easy": {"grind": -1}}}
   ],
   "cup": [
     {"c": "oil"},
