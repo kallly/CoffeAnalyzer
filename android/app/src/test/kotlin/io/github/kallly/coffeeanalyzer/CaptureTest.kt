@@ -117,6 +117,10 @@ class CaptureTest {
     @Test fun recap() = sheet("recap") { RecapPanel(ui(f.espresso, f.espressoCup, f.espressoDone), {}, {}) }
     @Test fun timer() = sheet("chronometre") { TimerPanel(TimerState(accumulated = 29_400, laps = listOf(7_200, 12_100)), TimerActions(), ui(f.espresso, f.espressoDraft, null).timerTargets) { _, _ -> } }
     @Test fun tips() = sheet("conseils") { TipsPanel("Expresso", Catalog.default.tips.getValue("espresso")) {} }
+    private fun MokaTips(name: String, theme: ThemeChoice = ThemeChoice.CARNET) = sheet(name, theme) { TipsPanel("Italienne", Catalog.default.tips.getValue("moka")) {} }
+    @Test @Config(qualifiers = "+h1700dp") fun mokaTips() = MokaTips("conseils-italienne")
+    @Test @Config(qualifiers = "+h1700dp") fun mokaTipsNight() = MokaTips("conseils-italienne-nuit", ThemeChoice.NUIT)
+    @Test @Config(qualifiers = "+h2600dp", fontScale = 1.5f) fun mokaTipsLarge() = MokaTips("conseils-italienne-grande-police")
     @Test fun tipsEdit() = shot("conseils-edition") { TipsEditScreen(f.espresso, {}, {}) }
     @Test fun beanPicker() = sheet("choix-cafe") { BeanPanel(f.beans, "b1", f.at(28), format, {}, {}) }
 
