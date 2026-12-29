@@ -114,7 +114,7 @@ fun BrewDetailScreen(b: Brew, lib: Library, same: List<Brew>, a: DetailActions, 
             trial?.let { TrialCard(it, lib) { a.group(listOf(it.base.id, b.id)) } }
             if (same.size > 1) CardBox(Modifier.fillMaxWidth()) { MenuRow("${same.size} fois la même recette", ratingRange(same).replaceFirstChar { it.uppercase() }, { a.group(same.map { it.id }) }) }
             lib.bean(b)?.let { bean -> CardBox(Modifier.fillMaxWidth()) { Text(bean.fullName, style = MaterialTheme.typography.titleLarge); beanDetail(bean, lib.format, b.startedAt)?.let { Hint(it) } } }
-            Section("Préparation", type.fields(Stage.PREP).map { (it.label ?: catalog.criterion(it.criterionId).label) to catalog.criterion(it.criterionId) }, b, lib, Derived.ratio(type, b.values)?.let { "Ratio calculé" to "1 pour ${Format.number(Math.round(it * 10) / 10.0)}" })
+            Section("Préparation", type.fields(Stage.PREP).map { (it.label ?: catalog.criterion(it.criterionId).label) to catalog.criterion(it.criterionId) }, b, lib, Derived.ratioMark(type, b.values)?.let { "Ratio calculé" to "1 pour ${Format.number(it.value)}" + (if (it.label.isEmpty()) "" else ", ${it.label.lowercase(Locale.FRENCH)}") })
             Section("Pendant et en tasse", (type.during + type.cup).map { (it.label ?: catalog.criterion(it.criterionId).label) to catalog.criterion(it.criterionId) }, b, lib)
             QuietButton("Supprimer ce café", { confirm = true }, icon = Icons.Trash, danger = true)
         }

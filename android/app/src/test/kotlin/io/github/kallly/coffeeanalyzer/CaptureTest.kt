@@ -107,6 +107,13 @@ class CaptureTest {
     @Test fun during() = shot("pendant-expresso") { Flow(ui(f.espresso, f.espressoDraft, f.espressoDone), TimerState(accumulated = 29_400)) }
     @Test @Config(qualifiers = "+h2150dp") fun cup() = shot("tasse-expresso") { Flow(ui(f.espresso, f.espressoCup, f.espressoDone)) }
 
+    private fun RatioShot(name: String, theme: ThemeChoice = ThemeChoice.CARNET) = sheet(name, theme) { io.github.kallly.coffeeanalyzer.ui.components.RatioPanel(Catalog.default.type("espresso"), f.espressoDraft.values) }
+    @Test fun ratio() = RatioShot("ratio")
+    @Test fun ratioNight() = RatioShot("ratio-nuit", ThemeChoice.NUIT)
+    @Test @Config(fontScale = 1.5f) fun ratioLarge() = RatioShot("ratio-grande-police")
+    @Test @Config(fontScale = 1.5f) fun ratioCardLarge() = shot("ratio-carte-grande-police") { Flow(ui(f.espresso, f.espressoDraft, f.espressoDone)) }
+    @Test fun ratioCardNight() = shot("ratio-carte-nuit", ThemeChoice.NUIT) { Flow(ui(f.espresso, f.espressoDraft, f.espressoDone)) }
+    @Test @Config(qualifiers = "+h1300dp") fun ratioPrep() = shot("ratio-preparation") { Flow(ui(f.chemex, f.chemexDraft, f.chemexDone)) }
     @Test fun recap() = sheet("recap") { RecapPanel(ui(f.espresso, f.espressoCup, f.espressoDone), {}, {}) }
     @Test fun timer() = sheet("chronometre") { TimerPanel(TimerState(accumulated = 29_400, laps = listOf(7_200, 12_100)), TimerActions(), ui(f.espresso, f.espressoDraft, null).timerTargets) { _, _ -> } }
     @Test fun tips() = sheet("conseils") { TipsPanel("Expresso", Catalog.default.tips.getValue("espresso")) {} }

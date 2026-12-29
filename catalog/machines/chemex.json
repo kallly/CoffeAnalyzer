@@ -3,6 +3,11 @@
   "label": "Chemex",
   "illustration": "chemex",
   "ratioWater": "water",
+  "ratios": [
+    {"label": "Corsé", "min": 12, "max": 15, "help": "Tasse plus dense."},
+    {"label": "Équilibré", "min": 15, "max": 17, "help": "Le plus courant. Bon point de départ : 1 pour 16."},
+    {"label": "Léger", "min": 17, "max": 20, "help": "Plus proche du thé, bien pour un café clair."}
+  ],
   "capabilities": [
     {"id": "temperature", "label": "Température de l'eau", "options": [{"id": "measured", "label": "Je la mesure ou la règle", "enables": ["water_temp"]}, {"id": "none", "label": "Je ne la connais pas", "enables": []}]}
   ],

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
+import androidx.test.espresso.Espresso
 import androidx.test.core.app.ApplicationProvider
 import io.github.kallly.coffeeanalyzer.core.Bean
 import io.github.kallly.coffeeanalyzer.core.Brew
@@ -70,6 +71,11 @@ class JourneyTest {
         // Quitter puis reprendre.
         rule.onNodeWithContentDescription("Retour").performClick()
         tap("Reprendre"); waitDesc("Dose de café, 16,5 g")
+
+        // Ratio : inconnu tant que l'eau manque ; les repères s'ouvrent d'un appui.
+        waitText("Quel ratio viser ?"); rule.onNodeWithText("Quel ratio viser ?").performScrollTo().performClick()
+        waitText("Classique"); waitText("Avec 16,5 g de café : 132 à 182 g d'eau")
+        Espresso.pressBack(); rule.waitUntil(5000) { rule.onAllNodesWithText("Classique").fetchSemanticsNodes().isEmpty() }
 
         tap("Continuer"); tapDesc("Augmenter : Durée totale"); waitDesc("Durée totale, 5 min")
         tap("Continuer"); tapDesc("Amertume, 3 sur 5")

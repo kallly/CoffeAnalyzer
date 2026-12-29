@@ -3,6 +3,11 @@
   "label": "Française",
   "illustration": "french_press",
   "ratioWater": "water",
+  "ratios": [
+    {"label": "Corsé", "min": 10, "max": 14, "help": "Beaucoup de corps. Bien avec du lait."},
+    {"label": "Équilibré", "min": 14, "max": 17, "help": "Le plus courant. Bon point de départ : 1 pour 15."},
+    {"label": "Léger", "min": 17, "max": 20, "help": "Plus clair, les arômes se séparent mieux."}
+  ],
   "capabilities": [
     {"id": "temperature", "label": "Température de l'eau", "options": [{"id": "measured", "label": "Je la mesure ou la règle", "enables": ["water_temp"]}, {"id": "none", "label": "Je ne la connais pas", "enables": []}]}
   ],

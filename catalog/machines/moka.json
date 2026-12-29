@@ -3,6 +3,11 @@
   "label": "Italienne",
   "illustration": "moka",
   "ratioWater": "water",
+  "ratios": [
+    {"label": "Corsé", "min": 6, "max": 8, "help": "Dense et puissant."},
+    {"label": "Classique", "min": 8, "max": 11, "help": "Le remplissage habituel : eau sous la soupape, filtre plein."},
+    {"label": "Doux", "min": 11, "max": 14, "help": "Plus léger, vite aqueux."}
+  ],
   "options": [
     {"id": "size", "label": "Taille de la cafetière", "unit": "tasses", "min": 1, "max": 18, "start": 3}
   ],

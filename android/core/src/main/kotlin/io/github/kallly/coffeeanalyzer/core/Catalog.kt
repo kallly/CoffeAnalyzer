@@ -118,6 +118,10 @@ data class MachineOption(
     val start: Int,
 )
 
+/** Repère de ratio : [min] à [max] g d'eau par gramme de café. */
+@Serializable
+data class RatioZone(val label: String, val min: Double, val max: Double, val help: String)
+
 @Serializable
 enum class Stage {
     @SerialName("prep") PREP,
@@ -132,6 +136,8 @@ data class MachineType(
     val illustration: String,
     /** Critère d'eau servant au ratio (eau versée, ou poids en tasse pour l'expresso). */
     val ratioWater: String,
+    /** Du plus concentré au plus dilué. */
+    val ratios: List<RatioZone> = emptyList(),
     val options: List<MachineOption> = emptyList(),
     val capabilities: List<Capability> = emptyList(),
     val prep: List<Field>,

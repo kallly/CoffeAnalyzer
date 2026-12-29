@@ -35,6 +35,9 @@ for m in idx["machines"]:
     seen = [f["c"] for s in ("prep", "during", "cup") for f in d[s]]
     check(len(seen) == len(set(seen)), f"{m}: critère présent deux fois")
     check(enabled <= set(seen), f"{m}: enables absents des étapes {enabled - set(seen)}")
+    zones = d.get("ratios", [])
+    check(len(zones) >= 2 and all(z["label"] and z["help"] and 0 < z["min"] < z["max"] for z in zones), f"{m}: ratios invalides")
+    check(all(a["max"] == b["min"] for a, b in zip(zones, zones[1:])), f"{m}: ratios non contigus")
     check(d["ratioWater"] in seen, f"{m}: ratioWater absent")
     for s in ("prep", "during", "cup"):
         for f in d[s]:

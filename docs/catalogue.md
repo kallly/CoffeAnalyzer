@@ -17,6 +17,7 @@
 ## Machine
 - `capabilities` : questions sur le matériel ; `enables` active des critères marqués `cap: true`. La **première option est le défaut** : choisir la plus répandue.
 - `prep` (réglages), `during` et `cup` (mesures et observations), dans l'ordre d'affichage. Les plus variés en premier ; `more: true` range la case dans « Détails ».
+- `ratios` : repères de ratio (ristretto, expresso…), du plus concentré au plus dilué, bornes contiguës. Indicatifs, jamais utilisés par l'analyse.
 - `safe` + `delta` : bornes prudentes et taille d'une variation proposée. Sans `delta`, jamais proposé. `avoid` : options à ne jamais proposer. Pour `grind` et `heat`, `safe` va de 0 à 1.
 
 ## Conseils

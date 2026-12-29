@@ -64,6 +64,8 @@ import io.github.kallly.coffeeanalyzer.ui.components.MenuRow
 import io.github.kallly.coffeeanalyzer.ui.components.PrimaryButton
 import io.github.kallly.coffeeanalyzer.ui.components.QuietButton
 import io.github.kallly.coffeeanalyzer.ui.components.RatingPicker
+import io.github.kallly.coffeeanalyzer.ui.components.RatioGauge
+import io.github.kallly.coffeeanalyzer.ui.components.RatioPanel
 import io.github.kallly.coffeeanalyzer.ui.components.RoundButton
 import io.github.kallly.coffeeanalyzer.ui.components.ScreenPadding
 import io.github.kallly.coffeeanalyzer.ui.components.TileContext
@@ -97,7 +99,7 @@ class BrewActions(
     val editTips: () -> Unit = {},
 )
 
-private enum class Sheet { TIPS, TIMER, BEANS, RECAP }
+private enum class Sheet { TIPS, TIMER, BEANS, RECAP, RATIO }
 
 private val stageTitles = listOf("Préparation", "Pendant", "En tasse")
 
@@ -121,8 +123,8 @@ fun BrewScreen(ui: BrewUi, timer: TimerState, timerActions: TimerActions, action
                 { if (timer.isEmpty) null else (timer.elapsed(System.currentTimeMillis()) / 1000).toInt() },
             )
             when (stage) {
-                Stage.PREP -> PrepStage(ui, ctx, actions) { sheet = Sheet.BEANS }
-                Stage.DURING -> DuringStage(ui, ctx, actions)
+                Stage.PREP -> PrepStage(ui, ctx, actions, { sheet = Sheet.RATIO }) { sheet = Sheet.BEANS }
+                Stage.DURING -> DuringStage(ui, ctx, actions) { sheet = Sheet.RATIO }
                 Stage.CUP -> CupStage(ui, ctx, actions, photos)
             }
         }
@@ -139,6 +141,7 @@ fun BrewScreen(ui: BrewUi, timer: TimerState, timerActions: TimerActions, action
         Sheet.TIPS -> AppSheet(close) { TipsPanel(ui.machine.name, ui.tips) { sheet = null; actions.editTips() } }
         Sheet.TIMER -> AppSheet(close) { TimerPanel(timer, timerActions, ui.timerTargets) { f, s -> if (f.id == "bloom_time") actions.set("bloom", "yes"); actions.set(f.id, "$s") } }
         Sheet.BEANS -> AppSheet(close) { BeanPanel(ui.beans.filter { !it.archived }, ui.brew.beanId, ui.brew.startedAt, ui.format, { actions.bean(it); close() }) { actions.quickBean(it); close() } }
+        Sheet.RATIO -> AppSheet(close) { RatioPanel(ui.type, ui.brew.values) }
         Sheet.RECAP -> AppSheet(close) { RecapPanel(ui, close) { sheet = null; actions.finish() } }
         null -> Unit
     }
@@ -163,14 +166,14 @@ private fun StageTabs(current: Int, onPick: (Int) -> Unit) {
 }
 
 @Composable
-private fun PrepStage(ui: BrewUi, ctx: TileContext, actions: BrewActions, onPickBean: () -> Unit) {
+private fun PrepStage(ui: BrewUi, ctx: TileContext, actions: BrewActions, onRatio: () -> Unit, onPickBean: () -> Unit) {
     BeanCard(ui, onPickBean)
     if (ui.hasCarried) Legend(ui)
     val fields = ui.fields(Stage.PREP)
     val active = ui.grinders.filter { !it.archived }
     if (active.size > 1 && fields.any { it.id == "grind" }) ChipGroup(active.map { io.github.kallly.coffeeanalyzer.core.Option(it.id, it.name) }, ui.brew.grinderId, { if (it != null) actions.grinder(it) })
     TileGrid(fields.filterNot { it.spec.more }, ui.brew.values, ctx, actions.set)
-    RatioLine(ui)
+    RatioCard(ui, null, onRatio)
     MoreSection(fields.filter { it.spec.more }, ui, ctx, actions)
 }
 
@@ -216,10 +219,23 @@ private fun Legend(ui: BrewUi) {
 
 fun shortDate(ms: Long): String = DateTimeFormatter.ofPattern("d MMM", Locale.FRENCH).format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
 
+/** Ratio en un coup d'œil ; un appui ouvre les repères. Absent si la cafetière ne demande pas la dose ou l'eau. */
 @Composable
-private fun RatioLine(ui: BrewUi) {
-    if (ui.type.ratioWater == "yield") return
-    Derived.ratio(ui.type, ui.brew.values)?.let { Hint("Ratio calculé : 1 g de café pour ${Format.number(Math.round(it * 10) / 10.0)} g d'eau", Modifier.padding(horizontal = 2.dp)) }
+private fun RatioCard(ui: BrewUi, extra: String?, onClick: () -> Unit) {
+    val asked = Stage.entries.flatMap { ui.fields(it) }.map { it.id }
+    if (ui.type.ratios.isEmpty() || "dose" !in asked || ui.type.ratioWater !in asked) return
+    val mark = Derived.ratioMark(ui.type, ui.brew.values)
+    val per = if (ui.type.ratioWater == "yield") "en tasse" else "d'eau"
+    CardBox(Modifier.fillMaxWidth(), onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            RatioGauge(ui.type.ratios.size, mark)
+            Column(Modifier.weight(1f)) {
+                Text(mark?.let { "Ratio ${it.label.lowercase(Locale.FRENCH)}" } ?: "Quel ratio viser ?", style = MaterialTheme.typography.titleMedium)
+                Hint(mark?.let { "1 g de café pour ${Format.number(it.value)} g $per" + extra?.let { e -> ", $e" }.orEmpty() } ?: ui.type.ratios.joinToString(", ") { it.label }.lowercase(Locale.FRENCH).replaceFirstChar { it.uppercase() })
+            }
+            AppIcon(Icons.Next, "Voir les repères de ratio", tint = LocalPalette.current.muted)
+        }
+    }
 }
 
 /** Réglages secondaires : résumés en une phrase quand ils sont repliés, pour les vérifier sans les ouvrir. */
@@ -241,13 +257,10 @@ private fun MoreSection(fields: List<FormField>, ui: BrewUi, ctx: TileContext, a
 }
 
 @Composable
-private fun DuringStage(ui: BrewUi, ctx: TileContext, actions: BrewActions) {
+private fun DuringStage(ui: BrewUi, ctx: TileContext, actions: BrewActions, onRatio: () -> Unit) {
     Hint("Laisse vide ce que tu n'as pas mesuré : l'analyse l'ignorera.", Modifier.padding(horizontal = 2.dp))
     TileGrid(ui.fields(Stage.DURING), ui.brew.values, ctx, actions.set)
-    if (ui.type.ratioWater == "yield") Derived.ratio(ui.type, ui.brew.values)?.let { r ->
-        val flow = Derived.flow(ui.brew.values)?.let { ", ${Format.number(Math.round(it * 10) / 10.0)} g/s" }.orEmpty()
-        Hint("Calculé : ratio 1 pour ${Format.number(Math.round(r * 10) / 10.0)}$flow", Modifier.padding(horizontal = 2.dp))
-    }
+    if (ui.type.ratioWater == "yield") RatioCard(ui, Derived.flow(ui.brew.values)?.let { "${Format.number(Math.round(it * 10) / 10.0)} g/s" }, onRatio)
 }
 
 @Composable

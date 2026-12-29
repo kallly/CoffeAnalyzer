@@ -3,6 +3,11 @@
   "label": "Expresso",
   "illustration": "espresso",
   "ratioWater": "yield",
+  "ratios": [
+    {"label": "Ristretto", "min": 1, "max": 1.5, "help": "Court et épais. Plus de corps, souvent moins amer."},
+    {"label": "Expresso", "min": 1.5, "max": 2.5, "help": "Le plus courant. Bon point de départ : 1 pour 2."},
+    {"label": "Lungo", "min": 2.5, "max": 4, "help": "Allongé. Plus léger en bouche, souvent plus amer."}
+  ],
   "capabilities": [
     {"id": "temperature", "label": "Température", "options": [{"id": "none", "label": "Ni réglable, ni affichée", "enables": []}, {"id": "read", "label": "Affichée seulement", "enables": ["temp_read"]}, {"id": "set", "label": "Réglable", "enables": ["temp_set"]}, {"id": "both", "label": "Réglable et affichée", "enables": ["temp_set", "temp_read"]}]},
     {"id": "pressure", "label": "Pression", "options": [{"id": "none", "label": "Ni réglable, ni affichée", "enables": []}, {"id": "read", "label": "Manomètre", "enables": ["pressure_read"]}, {"id": "set", "label": "Réglable", "enables": ["pressure_set", "pressure_read"]}]},

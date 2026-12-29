@@ -42,6 +42,20 @@ class FormTest {
         assertTrue(form.missing(onOff, carried).any { it.id == "grind" })
     }
 
+    @Test fun `ratio nomme selon la cafetiere, sans rien inventer`() {
+        fun mark(type: String, dose: Number, water: Number) = catalog.type(type).let { Derived.ratioMark(it, mapOf("dose" to Entry("$dose"), it.ratioWater to Entry("$water"))) }!!
+        assertEquals("Ristretto", mark("espresso", 18, 25).label)
+        assertEquals("Expresso", mark("espresso", 18, 36).label)
+        // 2,46 s'affiche 2,5 : le nom suit le chiffre affiché.
+        assertEquals("Lungo", mark("espresso", 18, 44.3).label)
+        assertEquals("Lungo", mark("espresso", 10, 40).label)
+        assertEquals("Équilibré", mark("chemex", 30, 500).label)
+        assertNull(mark("espresso", 18, 90).zone); assertEquals(1.0, mark("espresso", 18, 90).position, 0.0)
+        assertEquals("Très concentré", mark("espresso", 18, 9).label)
+        assertEquals(.5, mark("espresso", 10, 20).position, 1e-9)
+        assertNull(Derived.ratioMark(catalog.type("espresso"), mapOf("dose" to Entry("18"))))
+    }
+
     @Test fun `critere masque ni affiche ni repris`() {
         val m = onOff.copy(hidden = setOf("dose"))
         assertFalse("dose" in ids(m, Stage.PREP))
